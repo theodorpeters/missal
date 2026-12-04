@@ -13,7 +13,7 @@ export const envSchema = databaseEnvSchema.extend({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
-  PORT: z.coerce.number().int().default(3000),
+  API_PORT: z.coerce.number().int().default(3000),
   /**
    * Öffentliche Adresse von Missal. Web-App und API laufen unter derselben Adresse,
    * die API unter /api (lokal über den Proxy des Angular-Dev-Servers, ADR 0002).

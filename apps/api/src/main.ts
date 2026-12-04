@@ -11,7 +11,7 @@ async function bootstrap() {
     bodyParser: false,
   });
   configureApp(app);
-  const port = Number(process.env['PORT'] ?? 3000);
+  const port = Number(process.env['API_PORT'] ?? 3000);
   await app.listen(port);
 
   // Nx wartet beim Start mit `nx serve` auf dieses Signal.
