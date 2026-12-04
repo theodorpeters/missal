@@ -13,7 +13,10 @@ describe('Benutzernamen pro Schule', () => {
   it('setzt Schulkürzel und Namen zusammen und wieder auseinander', () => {
     const internal = toInternalUsername(' Ziehenschule ', 'Max.M');
     expect(internal).toBe('ziehenschule~max.m');
-    expect(parseInternalUsername(internal)).toEqual({ schoolSlug: 'ziehenschule', localUsername: 'max.m' });
+    expect(parseInternalUsername(internal)).toEqual({
+      schoolSlug: 'ziehenschule',
+      localUsername: 'max.m',
+    });
     expect(isValidInternalUsername(internal)).toBe(true);
   });
 
@@ -54,8 +57,14 @@ describe('Eingaberegeln', () => {
   });
 
   it('meldet zu kurze Passwörter mit i18n-Schlüssel', () => {
-    const result = acceptInvitationSchema.safeParse({ givenName: 'A', familyName: 'B', password: 'kurz' });
+    const result = acceptInvitationSchema.safeParse({
+      givenName: 'A',
+      familyName: 'B',
+      password: 'kurz',
+    });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe('validation.passwordTooShort');
+    expect(result.error?.issues[0]?.message).toBe(
+      'validation.passwordTooShort',
+    );
   });
 });

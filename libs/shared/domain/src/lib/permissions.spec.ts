@@ -17,7 +17,10 @@ import { requiresTwoFactor, type SchoolRole } from './roles';
  * Werte: S = Schule, K = Klasse, E = eigene, Ki = Kinder, E+Ki, - = nein.
  */
 type Cell = 'S' | 'K' | 'E' | 'Ki' | 'E+Ki' | '-';
-const MATRIX: Record<Exclude<Permission, (typeof PLATFORM_PERMISSIONS)[number]>, [Cell, Cell, Cell, Cell, Cell]> = {
+const MATRIX: Record<
+  Exclude<Permission, (typeof PLATFORM_PERMISSIONS)[number]>,
+  [Cell, Cell, Cell, Cell, Cell]
+> = {
   'school.settings.manage': ['S', '-', '-', '-', '-'],
   'support.grant': ['S', '-', '-', '-', '-'],
   'audit.view': ['S', '-', '-', '-', '-'],
@@ -60,7 +63,13 @@ const MATRIX: Record<Exclude<Permission, (typeof PLATFORM_PERMISSIONS)[number]>,
   'dashboard.view': ['S', 'S', 'E', 'E', 'E'],
 };
 
-const ROLES: SchoolRole[] = ['school_admin', 'device_issuer', 'teacher', 'student', 'guardian'];
+const ROLES: SchoolRole[] = [
+  'school_admin',
+  'device_issuer',
+  'teacher',
+  'student',
+  'guardian',
+];
 const CELL_SCOPES: Record<Cell, Scope[]> = {
   S: ['school'],
   K: ['class'],
@@ -71,7 +80,10 @@ const CELL_SCOPES: Record<Cell, Scope[]> = {
 };
 
 describe('Berechtigungsmatrix', () => {
-  for (const [permission, cells] of Object.entries(MATRIX) as [Permission, Cell[]][]) {
+  for (const [permission, cells] of Object.entries(MATRIX) as [
+    Permission,
+    Cell[],
+  ][]) {
     ROLES.forEach((role, index) => {
       const cell = cells[index] ?? '-';
       it(`${role} → ${permission} = ${cell}`, () => {
@@ -82,7 +94,9 @@ describe('Berechtigungsmatrix', () => {
   }
 
   it('deckt jede Schul-Berechtigung ab', () => {
-    const schoolPermissions = PERMISSIONS.filter((p) => !PLATFORM_PERMISSIONS.includes(p));
+    const schoolPermissions = PERMISSIONS.filter(
+      (p) => !PLATFORM_PERMISSIONS.includes(p),
+    );
     expect(Object.keys(MATRIX).sort()).toEqual([...schoolPermissions].sort());
   });
 
@@ -97,12 +111,17 @@ describe('permissionsFor', () => {
     const perms = permissionsFor(['teacher', 'device_issuer']);
     expect(can(perms, 'loan.handover')).toBe(true);
     expect(can(perms, 'user.invite', 'class')).toBe(true);
-    expect([...(perms.get('user.view') ?? [])].sort()).toEqual(['class', 'school']);
+    expect([...(perms.get('user.view') ?? [])].sort()).toEqual([
+      'class',
+      'school',
+    ]);
   });
 
   it('lässt die Schule zusätzliche Genehmigende festlegen', () => {
     expect(can(permissionsFor(['device_issuer']), 'loan.approve')).toBe(false);
-    const issuer = permissionsFor(['device_issuer'], { approverRoles: ['school_admin', 'device_issuer'] });
+    const issuer = permissionsFor(['device_issuer'], {
+      approverRoles: ['school_admin', 'device_issuer'],
+    });
     expect(can(issuer, 'loan.approve', 'school')).toBe(true);
     const teacher = permissionsFor(['teacher'], { approverRoles: ['teacher'] });
     expect(can(teacher, 'loan.approve', 'class')).toBe(true);
@@ -131,7 +150,12 @@ describe('Support-Zugriff', () => {
   it('ist nur lesend', () => {
     const perms = supportPermissions();
     expect(can(perms, 'loan.view')).toBe(true);
-    for (const p of ['loan.approve', 'device.manage', 'ticket.manage', 'user.invite'] as Permission[]) {
+    for (const p of [
+      'loan.approve',
+      'device.manage',
+      'ticket.manage',
+      'user.invite',
+    ] as Permission[]) {
       expect(can(perms, p)).toBe(false);
     }
   });
@@ -140,7 +164,9 @@ describe('Support-Zugriff', () => {
 describe('Serialisierung', () => {
   it('übersteht den Weg über JSON', () => {
     const perms = permissionsFor(['guardian']);
-    const back = deserializePermissions(JSON.parse(JSON.stringify(serializePermissions(perms))));
+    const back = deserializePermissions(
+      JSON.parse(JSON.stringify(serializePermissions(perms))),
+    );
     expect(can(back, 'agreement.sign', 'children')).toBe(true);
     expect(can(back, 'agreement.sign', 'own')).toBe(false);
   });

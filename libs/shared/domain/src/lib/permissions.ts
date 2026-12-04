@@ -178,8 +178,14 @@ export interface PermissionSettings {
 
 export type PermissionSet = ReadonlyMap<Permission, ReadonlySet<Scope>>;
 
-function addGrant(target: Map<Permission, Set<Scope>>, grant: PermissionGrant): void {
-  for (const [permission, scopes] of Object.entries(grant) as [Permission, readonly Scope[]][]) {
+function addGrant(
+  target: Map<Permission, Set<Scope>>,
+  grant: PermissionGrant,
+): void {
+  for (const [permission, scopes] of Object.entries(grant) as [
+    Permission,
+    readonly Scope[],
+  ][]) {
     const current = target.get(permission) ?? new Set<Scope>();
     for (const scope of scopes) current.add(scope);
     target.set(permission, current);
@@ -218,7 +224,11 @@ export function supportPermissions(): PermissionSet {
  * Mit `scope` wird zusätzlich geprüft, ob der Umfang reicht.
  * `school` deckt jeden anderen Umfang ab.
  */
-export function can(permissions: PermissionSet, permission: Permission, scope?: Scope): boolean {
+export function can(
+  permissions: PermissionSet,
+  permission: Permission,
+  scope?: Scope,
+): boolean {
   const scopes = permissions.get(permission);
   if (!scopes || scopes.size === 0) return false;
   if (!scope) return true;
@@ -226,15 +236,23 @@ export function can(permissions: PermissionSet, permission: Permission, scope?: 
 }
 
 /** Für die Übertragung ans Frontend (Map/Set sind nicht JSON-fähig). */
-export function serializePermissions(permissions: PermissionSet): Partial<Record<Permission, Scope[]>> {
+export function serializePermissions(
+  permissions: PermissionSet,
+): Partial<Record<Permission, Scope[]>> {
   const out: Partial<Record<Permission, Scope[]>> = {};
-  for (const [permission, scopes] of permissions) out[permission] = [...scopes].sort();
+  for (const [permission, scopes] of permissions)
+    out[permission] = [...scopes].sort();
   return out;
 }
 
-export function deserializePermissions(data: Partial<Record<Permission, Scope[]>>): PermissionSet {
+export function deserializePermissions(
+  data: Partial<Record<Permission, Scope[]>>,
+): PermissionSet {
   const result = new Map<Permission, Set<Scope>>();
-  for (const [permission, scopes] of Object.entries(data) as [Permission, Scope[]][]) {
+  for (const [permission, scopes] of Object.entries(data) as [
+    Permission,
+    Scope[],
+  ][]) {
     result.set(permission, new Set(scopes));
   }
   return result;

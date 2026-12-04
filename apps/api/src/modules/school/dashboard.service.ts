@@ -1,0 +1,217 @@
+import { Injectable } from '@nestjs/common';
+import {
+  classEnrollments,
+  classStaff,
+  devices,
+  guardianLinks,
+  invitations,
+  loanItems,
+  loans,
+  memberships,
+  tickets,
+  type Transaction,
+} from '@missal/db';
+import {
+  can,
+  type DashboardCard,
+  type DashboardResponse,
+} from '@missal/domain';
+import { and, count, eq, gt, inArray, isNull, notInArray } from 'drizzle-orm';
+import type { SchoolContext } from '../../core/context/request-context';
+import { TenantDb } from '../../core/database/tenant-db.service';
+
+const CLOSED_LOANS = ['closed', 'cancelled', 'rejected'] as const;
+const CLOSED_TICKETS = ['resolved', 'closed'] as const;
+
+/**
+ * Startseite pro Rolle: „Was muss ich als Nächstes tun?“
+ * Jede Kachel erscheint nur, wenn die Berechtigung dafür da ist.
+ */
+@Injectable()
+export class DashboardService {
+  constructor(private readonly tenantDb: TenantDb) {}
+
+  build(ctx: SchoolContext): Promise<DashboardResponse> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const cards: DashboardCard[] = [];
+      const p = ctx.permissions;
+      const n = async (q: Promise<{ value: number }[]>) =>
+        (await q)[0]?.value ?? 0;
+
+      if (can(p, 'device.view', 'school')) {
+        cards.push({
+          key: 'devicesAvailable',
+          count: await n(
+            tx
+              .select({ value: count() })
+              .from(devices)
+              .where(eq(devices.status, 'available')),
+          ),
+          link: '/devices',
+        });
+        cards.push({
+          key: 'devicesInRepair',
+          count: await n(
+            tx
+              .select({ value: count() })
+              .from(devices)
+              .where(eq(devices.status, 'in_repair')),
+          ),
+          link: '/devices',
+        });
+        cards.push({
+          key: 'devicesTotal',
+          count: await n(tx.select({ value: count() }).from(devices)),
+          link: '/devices',
+        });
+      }
+      if (can(p, 'loan.view', 'school')) {
+        cards.push({
+          key: 'openLoans',
+          count: await n(
+            tx
+              .select({ value: count() })
+              .from(loans)
+              .where(notInArray(loans.status, [...CLOSED_LOANS])),
+          ),
+          link: '/loans',
+        });
+      }
+      if (can(p, 'ticket.view', 'school')) {
+        cards.push({
+          key: 'openTickets',
+          count: await n(
+            tx
+              .select({ value: count() })
+              .from(tickets)
+              .where(notInArray(tickets.status, [...CLOSED_TICKETS])),
+          ),
+          link: '/tickets',
+        });
+      }
+      if (can(p, 'user.view', 'school')) {
+        cards.push({
+          key: 'members',
+          count: await n(
+            tx
+              .select({ value: count() })
+              .from(memberships)
+              .where(eq(memberships.status, 'active')),
+          ),
+          link: '/people',
+        });
+      }
+      if (can(p, 'user.invite', 'school')) {
+        cards.push({
+          key: 'pendingInvitations',
+          count: await n(
+            tx
+              .select({ value: count() })
+              .from(invitations)
+              .where(
+                and(
+                  isNull(invitations.acceptedAt),
+                  isNull(invitations.revokedAt),
+                  gt(invitations.expiresAt, new Date()),
+                ),
+              ),
+          ),
+          link: '/people',
+        });
+      }
+      if (ctx.membershipId && !can(p, 'device.view', 'school')) {
+        if (can(p, 'device.view', 'class'))
+          cards.push({
+            key: 'classDevices',
+            count: await this.classDevices(tx, ctx.membershipId),
+            link: '/devices',
+          });
+        if (can(p, 'device.view', 'children'))
+          cards.push({
+            key: 'childrenDevices',
+            count: await this.childrenDevices(tx, ctx.membershipId),
+            link: '/devices',
+          });
+        if (can(p, 'device.view', 'own'))
+          cards.push({
+            key: 'myDevices',
+            count: await this.openItems(tx, [ctx.membershipId]),
+            link: '/devices',
+          });
+        if (can(p, 'ticket.view', 'own')) {
+          cards.push({
+            key: 'myTickets',
+            count: await n(
+              tx
+                .select({ value: count() })
+                .from(tickets)
+                .where(
+                  and(
+                    eq(tickets.reporterMembershipId, ctx.membershipId),
+                    notInArray(tickets.status, [...CLOSED_TICKETS]),
+                  ),
+                ),
+            ),
+            link: '/tickets',
+          });
+        }
+      }
+
+      const nextSteps: string[] = [];
+      if (can(p, 'user.invite', 'school')) nextSteps.push('inviteStaff');
+      if (can(p, 'user.create_without_email'))
+        nextSteps.push('createStudentAccounts');
+      if (ctx.roles.includes('guardian')) nextSteps.push('guardianInfo');
+      if (ctx.roles.includes('student')) nextSteps.push('noDevicesYet');
+      nextSteps.push('phaseOne');
+      return { cards, nextSteps };
+    });
+  }
+
+  private async openItems(
+    tx: Transaction,
+    borrowerMembershipIds: string[],
+  ): Promise<number> {
+    if (borrowerMembershipIds.length === 0) return 0;
+    const [row] = await tx
+      .select({ value: count() })
+      .from(loanItems)
+      .innerJoin(loans, eq(loans.id, loanItems.loanId))
+      .where(
+        and(
+          isNull(loanItems.releasedAt),
+          inArray(loans.borrowerMembershipId, borrowerMembershipIds),
+        ),
+      );
+    return row?.value ?? 0;
+  }
+
+  private async classDevices(
+    tx: Transaction,
+    teacherMembershipId: string,
+  ): Promise<number> {
+    const students = await tx
+      .select({ id: classEnrollments.membershipId })
+      .from(classEnrollments)
+      .innerJoin(classStaff, eq(classStaff.classId, classEnrollments.classId))
+      .where(eq(classStaff.membershipId, teacherMembershipId));
+    return this.openItems(
+      tx,
+      students.map((s) => s.id),
+    );
+  }
+
+  private async childrenDevices(
+    tx: Transaction,
+    guardianMembershipId: string,
+  ): Promise<number> {
+    const children = await tx
+      .select({ id: guardianLinks.studentMembershipId })
+      .from(guardianLinks)
+      .where(eq(guardianLinks.guardianMembershipId, guardianMembershipId));
+    return this.openItems(
+      tx,
+      children.map((c) => c.id),
+    );
+  }
+}

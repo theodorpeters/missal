@@ -2,7 +2,22 @@
   "name": "@missal/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "dev": "nx run-many -t serve --projects=api,web --parallel=2",
+    "db:roles": "nx run db:roles",
+    "db:migrate": "nx run db:migrate",
+    "db:seed": "nx run db:seed",
+    "db:reset": "nx run db:reset",
+    "db:generate": "nx run db:generate",
+    "lint": "nx run-many -t lint",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "nx run-many -t test",
+    "build": "nx run-many -t build",
+    "e2e": "nx e2e web-e2e",
+    "check": "nx run-many -t lint typecheck test build",
+    "format": "nx format:write",
+    "prepare": "husky"
+  },
   "private": true,
   "dependencies": {
     "@angular-devkit/build-angular": "~22.2.0",

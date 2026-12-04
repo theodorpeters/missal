@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { LOCAL_USERNAME_PATTERN, MIN_PASSWORD_LENGTH, SCHOOL_SLUG_PATTERN } from './accounts';
+import {
+  LOCAL_USERNAME_PATTERN,
+  MIN_PASSWORD_LENGTH,
+  SCHOOL_SLUG_PATTERN,
+} from './accounts';
 import { SCHOOL_ROLES } from './roles';
 
 /**
@@ -7,7 +11,11 @@ import { SCHOOL_ROLES } from './roles';
  * das Frontend übersetzt sie.
  */
 
-const name = z.string().trim().min(1, 'validation.required').max(100, 'validation.tooLong');
+const name = z
+  .string()
+  .trim()
+  .min(1, 'validation.required')
+  .max(100, 'validation.tooLong');
 const email = z
   .string()
   .trim()
@@ -40,12 +48,18 @@ export const schoolSettingsSchema = z
         maxActiveDevicesPerPerson: z.number().int().min(1).max(10).optional(),
         defaultLongTermDays: z.number().int().min(1).max(730).optional(),
         defaultShortTermHours: z.number().int().min(1).max(168).optional(),
-        approverRoles: z.array(z.enum(['school_admin', 'device_issuer', 'teacher'])).optional(),
+        approverRoles: z
+          .array(z.enum(['school_admin', 'device_issuer', 'teacher']))
+          .optional(),
         depositNote: z.string().max(500).optional(),
         shortTermRequiresAgreement: z.boolean().optional(),
       })
       .optional(),
-    appointments: z.object({ selfServiceCutoffHours: z.number().int().min(0).max(168).optional() }).optional(),
+    appointments: z
+      .object({
+        selfServiceCutoffHours: z.number().int().min(0).max(168).optional(),
+      })
+      .optional(),
     reminders: z
       .object({
         daysBeforeDue: z.array(z.number().int().min(0).max(60)).optional(),
@@ -107,7 +121,9 @@ export const createAccountWithoutEmailSchema = z.object({
   classId: z.uuid().optional(),
   requiresGuardianConsent: z.boolean().default(true),
 });
-export type CreateAccountWithoutEmailInput = z.input<typeof createAccountWithoutEmailSchema>;
+export type CreateAccountWithoutEmailInput = z.input<
+  typeof createAccountWithoutEmailSchema
+>;
 
 export const selectSchoolSchema = z.object({ schoolId: z.uuid() });
 

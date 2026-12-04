@@ -169,14 +169,12 @@ async function seedSchool(
     if (c) classIds.push(c.id);
   }
   const [c5a, c7b, c10a] = classIds as [string, string, string];
-  await db
-    .insert(s.classStaff)
-    .values({
-      schoolId,
-      classId: c7b,
-      membershipId: teacherM,
-      kind: 'homeroom',
-    });
+  await db.insert(s.classStaff).values({
+    schoolId,
+    classId: c7b,
+    membershipId: teacherM,
+    kind: 'homeroom',
+  });
   await db.insert(s.classEnrollments).values([
     { schoolId, classId: c5a, membershipId: youngM },
     { schoolId, classId: c10a, membershipId: studentM },

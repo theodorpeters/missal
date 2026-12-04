@@ -14,13 +14,19 @@ export const SCHOOL_ROLES = [
 export type SchoolRole = (typeof SCHOOL_ROLES)[number];
 
 export function isSchoolRole(value: unknown): value is SchoolRole {
-  return typeof value === 'string' && (SCHOOL_ROLES as readonly string[]).includes(value);
+  return (
+    typeof value === 'string' &&
+    (SCHOOL_ROLES as readonly string[]).includes(value)
+  );
 }
 
 /**
  * Zwei-Faktor-Anmeldung ist Pflicht für Plattform-Admins und Schul-Admins
  * (Masterprompt, Abschnitt 2).
  */
-export function requiresTwoFactor(roles: readonly SchoolRole[], isPlatformAdmin: boolean): boolean {
+export function requiresTwoFactor(
+  roles: readonly SchoolRole[],
+  isPlatformAdmin: boolean,
+): boolean {
   return isPlatformAdmin || roles.includes('school_admin');
 }

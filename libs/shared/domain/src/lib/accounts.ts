@@ -15,7 +15,10 @@ export const LOCAL_USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$/;
 const SEPARATOR = '~';
 export const PLACEHOLDER_EMAIL_DOMAIN = 'no-email.missal.invalid';
 
-export function toInternalUsername(schoolSlug: string, localUsername: string): string {
+export function toInternalUsername(
+  schoolSlug: string,
+  localUsername: string,
+): string {
   return `${schoolSlug.trim().toLowerCase()}${SEPARATOR}${localUsername.trim().toLowerCase()}`;
 }
 
@@ -24,7 +27,10 @@ export function parseInternalUsername(
 ): { schoolSlug: string; localUsername: string } | null {
   const index = internal.indexOf(SEPARATOR);
   if (index <= 0) return null;
-  return { schoolSlug: internal.slice(0, index), localUsername: internal.slice(index + 1) };
+  return {
+    schoolSlug: internal.slice(0, index),
+    localUsername: internal.slice(index + 1),
+  };
 }
 
 /** Prüft den internen Namen, den Better Auth speichert. */
@@ -49,20 +55,25 @@ export function isPlaceholderEmail(email: string): boolean {
 export const MIN_PASSWORD_LENGTH = 10;
 
 /** Startpasswörter: ohne leicht verwechselbare Zeichen (0/O, 1/l/I). */
-const START_PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const START_PASSWORD_ALPHABET =
+  'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /**
  * Erzeugt ein Startpasswort aus Zufallsbytes. `randomBytes` wird übergeben,
  * damit die Funktion im Browser und in Node gleich funktioniert und testbar ist.
  */
-export function generateStartPassword(randomBytes: (n: number) => Uint8Array, length = 12): string {
+export function generateStartPassword(
+  randomBytes: (n: number) => Uint8Array,
+  length = 12,
+): string {
   const bytes = randomBytes(length * 2);
   let out = '';
   for (let i = 0; i < bytes.length && out.length < length; i++) {
     const byte = bytes[i] ?? 0;
     // Gleichverteilung: Werte oberhalb des größten Vielfachen verwerfen.
     const limit = 256 - (256 % START_PASSWORD_ALPHABET.length);
-    if (byte < limit) out += START_PASSWORD_ALPHABET[byte % START_PASSWORD_ALPHABET.length];
+    if (byte < limit)
+      out += START_PASSWORD_ALPHABET[byte % START_PASSWORD_ALPHABET.length];
   }
   if (out.length < length) return generateStartPassword(randomBytes, length);
   return out;
