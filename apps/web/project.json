@@ -4,11 +4,15 @@
   "projectType": "application",
   "prefix": "missal",
   "sourceRoot": "apps/web/src",
-  "tags": ["scope:web"],
+  "tags": [
+    "scope:web"
+  ],
   "targets": {
     "build": {
       "executor": "@angular/build:application",
-      "outputs": ["{options.outputPath}"],
+      "outputs": [
+        "{options.outputPath}"
+      ],
       "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/web",
@@ -21,15 +25,24 @@
             "input": "apps/web/public"
           }
         ],
-        "styles": ["apps/web/src/styles.scss"]
+        "styles": [
+          "node_modules/@fontsource/inter/latin-400.css",
+          "node_modules/@fontsource/inter/latin-500.css",
+          "node_modules/@fontsource/inter/latin-700.css",
+          "node_modules/@fontsource/material-icons/latin-400.css",
+          "apps/web/src/styles.scss"
+        ],
+        "allowedCommonJsDependencies": [
+          "qrcode"
+        ]
       },
       "configurations": {
         "production": {
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "500kb",
-              "maximumError": "1mb"
+              "maximumWarning": "900kb",
+              "maximumError": "1.5mb"
             },
             {
               "type": "anyComponentStyle",
@@ -61,9 +74,12 @@
           "buildTarget": "web:build:development"
         }
       },
-      "dependsOn": ["api:serve"],
+      "dependsOn": [
+        "api:serve"
+      ],
       "options": {
-        "proxyConfig": "apps/web/proxy.conf.json"
+        "proxyConfig": "apps/web/proxy.conf.json",
+        "port": 4200
       }
     },
     "serve-static": {
@@ -71,7 +87,9 @@
       "readyWhen": {
         "signal": true
       },
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build"
+      ],
       "executor": "@nx/web:file-server",
       "options": {
         "buildTarget": "web:build",

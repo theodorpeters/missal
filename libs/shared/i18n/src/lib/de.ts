@@ -174,6 +174,7 @@ export const de = {
     loginCardHint:
       'Drucke die Karte aus oder schreib die Daten ab. Das Startpasswort wird nur jetzt angezeigt.',
     print: 'Drucken',
+    classColumn: 'Klasse',
     members: 'Mitglieder',
     empty: 'Noch keine Personen.',
   },

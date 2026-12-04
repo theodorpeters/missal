@@ -170,6 +170,7 @@ export const en: Translations = {
     loginCardHint:
       'Print the card or copy the details. The start password is shown only now.',
     print: 'Print',
+    classColumn: 'Class',
     members: 'Members',
     empty: 'No people yet.',
   },
