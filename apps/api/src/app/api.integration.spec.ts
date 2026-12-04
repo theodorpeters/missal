@@ -7,6 +7,7 @@ import {
   Client,
   createTestApp,
   DEMO_PASSWORD,
+  ORIGIN,
   type TestApp,
 } from '../testing/test-app';
 
@@ -69,6 +70,47 @@ describe('Anmeldung', () => {
     const locked = await c.signIn(`schueler@${B}`);
     expect(locked.status).toBe(403);
     expect(locked.body.code).toBe('ACCOUNT_LOCKED');
+  });
+});
+
+describe('Anmeldung per Link (Magic Link)', () => {
+  const linkFor = (email: string) => {
+    const mail = t.mail.outbox.findLast((m) => m.to === email);
+    const match = mail?.text.match(/https?:\/\/\S+/);
+    return match ? new URL(match[0]) : null;
+  };
+
+  it('schickt einen Link, der anmeldet und nur einmal gilt', async () => {
+    const email = `eltern@${A}`;
+    const c = client();
+    const sent = await c.post('/api/auth/sign-in/magic-link', {
+      email,
+      callbackURL: '/',
+    });
+    expect(sent.status).toBe(200);
+
+    const url = linkFor(email);
+    expect(url?.origin).toBe(ORIGIN);
+    const path = `${url?.pathname}${url?.search}`;
+
+    const first = await c.get(path);
+    expect(first.status).toBe(302);
+    expect((await c.get('/api/me')).status).toBe(200);
+
+    const again = client();
+    const second = await again.get(path);
+    expect(second.headers['location']).toMatch(/error=/);
+    expect((await again.get('/api/me')).status).toBe(401);
+  });
+
+  it('verrät nicht, ob es ein Konto gibt', async () => {
+    const email = `niemand-${Date.now()}@${A}`;
+    const res = await client().post('/api/auth/sign-in/magic-link', {
+      email,
+      callbackURL: '/',
+    });
+    expect(res.status).toBe(200);
+    expect(linkFor(email)).toBeNull();
   });
 });
 
