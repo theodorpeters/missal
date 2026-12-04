@@ -62,6 +62,18 @@
           "buildTarget": "api:build:production"
         }
       }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^default"],
+      "options": {
+        "commands": [
+          "tsc --noEmit -p apps/api/tsconfig.app.json",
+          "tsc --noEmit -p apps/api/tsconfig.spec.json"
+        ],
+        "parallel": false
+      }
     }
   }
 }
