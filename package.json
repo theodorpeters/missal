@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "env:init": "node tools/scripts/init-env.mjs",
     "dev": "nx run-many -t serve --projects=api,web --parallel=2",
     "db:roles": "nx run db:roles",
     "db:migrate": "nx run db:migrate",
@@ -123,5 +124,15 @@
     "webpack-cli": "^7.0.0",
     "webpack-dev-server": "^5.2.1"
   },
-  "packageManager": "pnpm@10.28.0"
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "lint-staged": {
+    "*.{ts,mts,js,mjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{html,scss,css,json,md,yml,yaml}": "prettier --write"
+  }
 }
