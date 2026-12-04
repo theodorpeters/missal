@@ -1,38 +1,89 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
-  actions: read
   contents: read
 
+env:
+  NX_NO_CLOUD: 'true'
+  NX_DAEMON: 'false'
+
 jobs:
-  main:
+  check:
+    name: Lint, Typen, Tests, Build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      # Integrationstests legen pro Lauf eine eigene Datenbank an (libs/db/src/testing).
+      TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v5
-        with:
-          filter: tree:0
-          fetch-depth: 0
-
-      # This enables task distribution via Nx Cloud
-      # Run this command as early as possible, before dependencies are installed
-      # Learn more at https://nx.dev/docs/reference/nx-cloud-cli#npx-nxcloud-startcirun
-      - run: npx nx start-ci-run --distribute-on="3 linux-medium-js" --stop-agents-after="e2e"
-
-      # Cache node_modules
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
-          cache: 'npm'
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm nx format:check
+      - run: pnpm nx run-many -t lint typecheck test build
 
-      - run: npm ci
-      - run: npx playwright install --with-deps
-
-      # Prepend any command with "nx record --" to record its logs to Nx Cloud
-      - run: npx nx record -- npx nx format:check --base="remotes/origin/main"
-      - run: npx nx run-many -t lint test build typecheck e2e
+  e2e:
+    name: Ende-zu-Ende (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      NODE_ENV: development
+      API_PORT: '3000'
+      WEB_ORIGIN: http://localhost:4200
+      DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
+      DATABASE_OWNER_URL: postgres://missal_owner:missal_owner_dev@localhost:5432/missal
+      DATABASE_APP_URL: postgres://missal_app:missal_app_dev@localhost:5432/missal
+      DATABASE_AUTH_URL: postgres://missal_auth:missal_auth_dev@localhost:5432/missal
+      DATABASE_PLATFORM_URL: postgres://missal_platform:missal_platform_dev@localhost:5432/missal
+      MAIL_TRANSPORT: log
+      RATE_LIMIT_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Secret nur für diesen Lauf erzeugen
+        run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      - run: pnpm exec playwright install --with-deps chromium
+      # global-setup.ts setzt die Datenbank vor den Tests zurück und füllt Demo-Daten ein.
+      - run: pnpm nx e2e web-e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: dist/.playwright/apps/web-e2e
+          retention-days: 7
