@@ -1,0 +1,55 @@
+# Lokale Dienste für die Entwicklung: Postgres, Mailpit (E-Mails ansehen) und
+# Garage (S3-Objektspeicher, ab Phase 1 für Fotos und Verträge).
+#
+#   pnpm env:init        # legt .env mit zufälligen Secrets an (einmalig)
+#   docker compose up -d
+#
+# Alle Ports hören nur auf 127.0.0.1. Werte kommen aus .env (siehe .env.example).
+name: missal
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Fängt alle E-Mails ab. Postfach im Browser: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
+  # Ein einzelner Garage-Knoten. --default-bucket legt Bucket und Zugangsschlüssel
+  # aus den S3_*-Werten in .env an, es ist keine Handarbeit nötig.
+  garage:
+    image: dxflrs/garage:v2.6.0
+    command: ['/garage', 'server', '--single-node', '--default-bucket']
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?GARAGE_RPC_SECRET fehlt in .env, siehe pnpm env:init}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?GARAGE_ADMIN_TOKEN fehlt in .env, siehe pnpm env:init}
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID fehlt in .env, siehe pnpm env:init}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY fehlt in .env, siehe pnpm env:init}
+      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET:-missal}
+    ports:
+      - '127.0.0.1:3900:3900'
+      - '127.0.0.1:3903:3903'
+    volumes:
+      - ./infra/garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+
+volumes:
+  postgres-data:
+  garage-meta:
+  garage-data:
