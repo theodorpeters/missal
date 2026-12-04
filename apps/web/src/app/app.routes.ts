@@ -57,7 +57,8 @@ export const appRoutes: Route[] = [
           },
           {
             path: 'people',
-            canActivate: [permissionGuard('user.view')],
+            // Eigene Daten allein reichen nicht: Personen sieht, wer mindestens eine Klasse betreut.
+            canActivate: [permissionGuard('user.view', 'class')],
             loadComponent: () => import('./features/people/people.page').then((m) => m.PeoplePage),
           },
           { path: 'devices', canActivate: [permissionGuard('device.view')], loadComponent: phaseOne },

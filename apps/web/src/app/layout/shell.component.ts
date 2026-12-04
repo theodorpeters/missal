@@ -9,7 +9,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import type { Permission } from '@missal/domain';
+import type { Permission, Scope } from '@missal/domain';
 import { HttpClient } from '@angular/common/http';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { map } from 'rxjs';
@@ -21,6 +21,8 @@ interface NavItem {
   icon: string;
   label: string;
   permission?: Permission;
+  /** Mindest-Reichweite: 'class' heißt Klasse oder ganze Schule. */
+  scope?: Scope;
 }
 
 const NAV: NavItem[] = [
@@ -29,7 +31,7 @@ const NAV: NavItem[] = [
   { path: '/loans', icon: 'assignment', label: 'nav.loans', permission: 'loan.view' },
   { path: '/appointments', icon: 'event', label: 'nav.appointments', permission: 'appointment.book' },
   { path: '/tickets', icon: 'build', label: 'nav.tickets', permission: 'ticket.view' },
-  { path: '/people', icon: 'group', label: 'nav.people', permission: 'user.view' },
+  { path: '/people', icon: 'group', label: 'nav.people', permission: 'user.view', scope: 'class' },
   { path: '/settings', icon: 'settings', label: 'nav.settings', permission: 'school.settings.manage' },
 ];
 
@@ -151,7 +153,7 @@ export class ShellComponent {
 
   protected readonly nav = computed(() => {
     this.session.permissions();
-    return NAV.filter((item) => !item.permission || this.session.can(item.permission));
+    return NAV.filter((item) => !item.permission || this.session.can(item.permission, item.scope));
   });
 
   protected otherLanguage(): 'de' | 'en' {

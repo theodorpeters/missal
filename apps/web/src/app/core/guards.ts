@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, type CanActivateFn } from '@angular/router';
-import type { Permission } from '@missal/domain';
+import type { Permission, Scope } from '@missal/domain';
 import { SessionStore } from './session.store';
 
 /** Angemeldet? Sonst zur Anmeldung. */
@@ -35,10 +35,10 @@ export const schoolGuard: CanActivateFn = async () => {
   return session.context() ? true : router.createUrlTree(['/select-school']);
 };
 
-export function permissionGuard(permission: Permission): CanActivateFn {
+export function permissionGuard(permission: Permission, scope?: Scope): CanActivateFn {
   return () => {
     const session = inject(SessionStore);
-    return session.can(permission) ? true : inject(Router).createUrlTree(['/']);
+    return session.can(permission, scope) ? true : inject(Router).createUrlTree(['/']);
   };
 }
 
