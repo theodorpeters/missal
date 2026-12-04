@@ -6,3 +6,5 @@
 .angular
 
 .nx/self-healing
+/libs/db/migrations
+/pnpm-lock.yaml

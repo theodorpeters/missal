@@ -10,29 +10,15 @@
     "importHelpers": true,
     "target": "es2015",
     "module": "esnext",
-    "lib": [
-      "es2020",
-      "dom"
-    ],
+    "lib": ["es2020", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "paths": {
-      "@missal/domain": [
-        "./libs/shared/domain/src/index.ts"
-      ],
-      "@missal/i18n": [
-        "./libs/shared/i18n/src/index.ts"
-      ],
-      "@missal/db": [
-        "./libs/db/src/index.ts"
-      ],
-      "@missal/db/testing": [
-        "./libs/db/src/testing/index.ts"
-      ]
+      "@missal/domain": ["./libs/shared/domain/src/index.ts"],
+      "@missal/i18n": ["./libs/shared/i18n/src/index.ts"],
+      "@missal/db": ["./libs/db/src/index.ts"],
+      "@missal/db/testing": ["./libs/db/src/testing/index.ts"]
     }
   },
-  "exclude": [
-    "node_modules",
-    "tmp"
-  ]
+  "exclude": ["node_modules", "tmp"]
 }
