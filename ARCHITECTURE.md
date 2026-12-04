@@ -1,0 +1,105 @@
+# Architektur
+
+Dieses Dokument erklärt, wie Missal aufgebaut ist und warum. Die Gründe für die großen Entscheidungen stehen ausführlicher in [docs/adr](docs/adr).
+
+## Überblick
+
+```mermaid
+flowchart LR
+  Browser["Browser<br/>Angular-App"] -- "/api/*<br/>gleiche Adresse, Cookie" --> API["NestJS-API"]
+  API -- "missal_app<br/>(RLS je Schule)" --> PG[(PostgreSQL)]
+  API -- "missal_auth<br/>(Better Auth)" --> PG
+  API -- "missal_platform<br/>(Schulen anlegen)" --> PG
+  API -- SMTP --> Mail["Mailpit / Mailserver"]
+  API -. "ab Phase 1" .-> S3["Garage (S3)"]
+```
+
+- **Eine Adresse für alles.** Web-App und API laufen unter derselben Adresse; die API hört auf `/api`. Lokal leitet der Angular-Dev-Server `/api` an Port 3000 weiter (`apps/web/proxy.conf.json`), auf dem Server übernimmt das ein Reverse Proxy. Dadurch gibt es kein CORS, und das Sitzungs-Cookie ist `HttpOnly`, `SameSite=Lax` und auf dem Server `Secure`.
+- **Monorepo mit Nx.** Web und API teilen sich Typen, Berechtigungen, Zustandsautomaten, Zod-Schemas und Texte über `libs/shared`. ESLint verbietet, dass Web und API sich gegenseitig importieren.
+
+## Mandantentrennung: eine Schule sieht nie Daten einer anderen
+
+Das ist die wichtigste Eigenschaft von Missal und deshalb doppelt abgesichert (ADR 0004).
+
+1. **In der Datenbank (Row-Level Security).** Jede Tabelle mit Schuldaten hat eine Spalte `school_id` und eine Policy, die nur Zeilen der Schule aus `current_setting('app.school_id')` zulässt. Die API setzt diesen Wert pro Anfrage in einer Transaktion (`withTenant` in `libs/db/src/tenant.ts`). Ohne gesetzten Wert liefert jede Abfrage nichts.
+2. **Fremdschlüssel über Schulgrenzen sind unmöglich.** Verweise zwischen Schultabellen laufen über `(id, school_id)`. Selbst ein fehlerhafter Code kann kein Gerät aus Schule A in eine Ausleihe von Schule B hängen.
+3. **Vier Datenbankrollen mit getrennten Rechten:**
+
+   | Rolle             | Wofür                  | Darf                                                        |
+   | ----------------- | ---------------------- | ----------------------------------------------------------- |
+   | `missal_owner`    | Migrationen            | Tabellen besitzen und ändern; nur für `db:migrate`          |
+   | `missal_app`      | fast alle API-Anfragen | Schuldaten unter RLS; Audit-Log nur lesen und ergänzen      |
+   | `missal_auth`     | Better Auth            | Konten, Sitzungen, 2FA; Mitgliedschaften nur lesen          |
+   | `missal_platform` | Plattform-Admin        | Schulen anlegen, ersten Admin einladen, keine Personendaten |
+
+4. **Ein Test prüft das automatisch** (`libs/db/src/tenant-isolation.spec.ts`): RLS ist auf jeder Tabelle aktiv, jede Tabelle hat Grants, Schule A kann Schule B weder lesen noch ändern. Eine neue Tabelle ohne Policy lässt die CI scheitern.
+
+## Ablauf einer Anfrage
+
+```mermaid
+sequenceDiagram
+  participant W as Web-App
+  participant G as AccessGuard
+  participant C as Controller
+  participant T as TenantDb
+  participant P as Postgres
+  W->>G: GET /api/school/members<br/>Cookie + x-missal-school
+  G->>G: Sitzung lesen (Better Auth)
+  G->>G: Pflichten: Passwort ändern? 2FA für Admins?
+  G->>G: Mitgliedschaft in der Schule, Rollen → Berechtigungen
+  G->>G: @RequirePermission('user.view')
+  G->>C: RequestContext (Person, Schule, Berechtigungen)
+  C->>T: run(ctx, tx => …)
+  T->>P: BEGIN; set_config('app.school_id', …)
+  P-->>T: nur Zeilen dieser Schule
+  T-->>W: JSON
+```
+
+- **`AccessGuard`** (`apps/api/src/core/context/access.guard.ts`) gilt global für jede Route. Ausnahmen erklären Decorators: `@Public()`, `@NoSchool()`, `@AllowDuringSetup()`, `@PlatformOnly()`.
+- **Berechtigungen** sind Code, nicht Datenbank: `libs/shared/domain/src/lib/permissions.ts` bündelt Rollen zu Berechtigungen mit Reichweite (`school`, `class`, `children`, `own`). Die Datenbank speichert nur Rollennamen. Welche Rollen Ausleihen genehmigen, stellt jede Schule ein.
+- **Reichweite** („nur eigene Klassen“) prüft der Controller, nicht RLS. RLS trennt Schulen, die API trennt Rollen. Das hält die Policies einfach.
+- **Support-Zugriff** der Plattform auf eine Schule braucht eine Freigabe der Schule (`support_grants`) und läuft in einer lesenden Transaktion.
+- **Fehler** haben einen festen Code (`ERROR_CODES` in `api-types.ts`). Die Web-App übersetzt den Code in einen Text (`errors.<CODE>`), Feldfehler aus Zod kommen als i18n-Schlüssel zurück.
+
+## Anmeldung (Better Auth, ADR 0003)
+
+- E-Mail + Passwort, Magic Link (10 Minuten, einmalig), TOTP-2FA mit Notfall-Codes. Keine öffentliche Registrierung: Konten entstehen nur über Einladungen oder durch die Schule.
+- **Konten ohne E-Mail** für jüngere Kinder: Anmeldung mit Schulkürzel + Benutzername. Intern heißt der Benutzername `<schulkürzel>~<name>`, damit er pro Schule eindeutig ist. Solche Konten bekommen eine nie zustellbare Platzhalter-Adresse (`…@no-email.missal.invalid`), und das Startpasswort muss beim ersten Login ersetzt werden.
+- **2FA ist Pflicht** für Schul-Admins und Plattform-Admins. Bis sie eingerichtet ist, lässt der Guard nur die Einrichtung zu.
+- **Schutz vor Passwort-Raten:** Sperre pro Konto nach `LOGIN_MAX_ATTEMPTS` Fehlversuchen. Das Limit pro IP ist bewusst großzügig, weil eine ganze Schule oft über eine IP-Adresse ins Netz geht.
+- IP-Adressen werden in Sitzungen nicht gespeichert.
+
+## Web-App
+
+- Angular mit Standalone-Komponenten, Signals, `OnPush`, ohne Zone.js. Seiten werden erst bei Bedarf geladen (`loadComponent`).
+- **Angular Material 3** mit eigenem Farbschema (hell und dunkel), Schriften lokal über `@fontsource` – keine Anfragen an Google.
+- **`SessionStore`** (`core/session.store.ts`) hält Person, gewählte Schule und Berechtigungen. `*missalCan="'loan.approve'"` blendet Elemente aus, `permissionGuard` schützt Routen. Beides ist Komfort; entscheidend ist die Prüfung auf dem Server.
+- **Formulare** sind Reactive Forms. Die Regeln kommen aus denselben Zod-Schemas wie in der API (`zodValidator`).
+- **Texte** stehen nur in `libs/shared/i18n`. Deutsch ist die Quelle; `en.ts` muss dieselben Schlüssel haben, sonst meldet TypeScript einen Fehler. Die Sprache lässt sich zur Laufzeit umschalten (Transloco) und wird im Konto gespeichert.
+- Datumsformat `TT.MM.JJJJ`, 24 Stunden, Zeitzone Europe/Berlin.
+
+## Daten und Datenschutz
+
+- Kein Geburtsdatum, keine Adresse. Ob Eltern Verträge mitunterschreiben müssen, ist ein Haken an der Mitgliedschaft.
+- **Anonymisieren statt Löschen:** Personen werden nach einer Frist anonymisiert, Ausleihen und Tickets bleiben für die Statistik.
+- **Audit-Log:** Die App kann Einträge nur anlegen und lesen. Löschen nach Frist übernimmt später ein Wartungsjob.
+- Optimistisches Sperren (`version`-Spalte) bei Ausleihen und Tickets verhindert doppelte Statuswechsel.
+- Zustandsautomaten für Ausleihe, Ticket, Termin und Gerät liegen in `libs/shared/domain/src/lib/machines.ts` und sagen auch, wer welchen Übergang auslösen darf.
+
+## Tests
+
+| Ebene           | Wo                                         | Was                                                         |
+| --------------- | ------------------------------------------ | ----------------------------------------------------------- |
+| Unit            | `libs/shared/*`, `apps/web`                | Berechtigungsmatrix Zeile für Zeile, Automaten, Validierung |
+| Datenbank       | `libs/db/src/tenant-isolation.spec.ts`     | RLS, Grants, Mandantentrennung gegen echtes Postgres        |
+| API-Integration | `apps/api/src/app/api.integration.spec.ts` | Anmeldung, Pflichten, Einladungen, Rechte, Header           |
+| Ende-zu-Ende    | `apps/web-e2e`                             | Hauptabläufe im Browser, Barrierefreiheit (axe), Smartphone |
+
+Integrationstests legen pro Lauf eine eigene, zufällig benannte Datenbank an (`libs/db/src/testing`). Die E2E-Tests setzen die Demo-Datenbank zurück.
+
+## Wo kommt was hin?
+
+- **Neue Tabelle:** Schema in `libs/db/src/schema/`, dann `pnpm db:generate`. In der Migration RLS aktivieren, Policy und Grants ergänzen (Vorbild: `0001_grants_and_functions.sql`). Der Mandanten-Test erinnert daran.
+- **Neue Berechtigung:** in `PERMISSIONS` und `ROLE_PERMISSIONS`, Test in `permissions.spec.ts` anpassen. Im Controller `@RequirePermission(...)`, in der Web-App `*missalCan`.
+- **Neuer Endpunkt:** Controller in `apps/api/src/modules/<bereich>/`, Eingaben mit Zod-Schema aus `shared/domain` und `ZodPipe`, Datenzugriff über `TenantDb.run`.
+- **Neue Seite:** `apps/web/src/app/features/<bereich>/`, Route in `app.routes.ts`, Texte in `de.ts` und `en.ts`.
