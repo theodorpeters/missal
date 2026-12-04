@@ -128,11 +128,16 @@ export function createAuth({ env, db, mail }: AuthDeps) {
       modelName: 'rate_limits',
       window: 60,
       max: 100,
+      // Die Grenzen gelten pro IP-Adresse. Eine ganze Schule surft meist über
+      // eine einzige öffentliche Adresse (NAT): 30 Kinder melden sich zu
+      // Stundenbeginn gleichzeitig an. Deshalb sind die Grenzen großzügig. Den
+      // eigentlichen Schutz gegen Passwort-Raten übernimmt die Kontosperre pro
+      // Konto (LOGIN_MAX_ATTEMPTS, siehe hooks unten).
       customRules: {
-        '/sign-in/email': { window: 60, max: 10 },
-        '/sign-in/username': { window: 60, max: 10 },
-        '/sign-in/magic-link': { window: 300, max: 3 },
-        '/two-factor/verify-totp': { window: 60, max: 10 },
+        '/sign-in/email': { window: 60, max: 120 },
+        '/sign-in/username': { window: 60, max: 120 },
+        '/sign-in/magic-link': { window: 300, max: 30 },
+        '/two-factor/verify-totp': { window: 60, max: 30 },
       },
     },
     advanced: {
