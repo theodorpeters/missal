@@ -110,7 +110,8 @@ sequenceDiagram
 - **Wann ein Vertrag nötig ist:** Gibt es eine veröffentlichte Vorlage, bekommen Dauerausleihen beim Zuweisen der Geräte einen Vertrag (`assign_device` → „wartet auf Unterschrift“), kurze nur mit `shortTermRequiresAgreement`. Ohne Vorlage läuft alles wie bisher.
 - **Was unterschrieben wird:** der ausgefüllte Text (`loan_agreements.rendered_text`) mit SHA-256. Wer unterschreibt, schickt die Prüfsumme des Texts mit, den er gesehen hat; passt sie nicht, antwortet die API mit `STALE`.
 - **Wer unterschreibt:** immer die ausleihende Person, bei Minderjährigen (`requires_guardian_consent`) zusätzlich ein verknüpftes Elternteil. Entweder in der eigenen App oder vor Ort am Gerät der Ausgabe (`signerMembershipId`, Recht `loan.handover`; das Audit-Log hält fest, wer dabei war). Sind alle da, wird die Ausleihe als System abholbereit (`signatures_complete`).
-- **Bild der Unterschrift:** PNG, höchstens 150 KB, im Objektspeicher unter `schools/<id>/signatures/…` (`StorageService`, lokal Garage, in Tests im Speicher).
+- **PDF und Papier:** Sind alle Unterschriften da, wird der Vertrag als PDF (pdf-lib, Helvetica) unter `schools/<id>/agreements/<id>/agreement.pdf` abgelegt und ändert sich nicht mehr. Vorher gibt `GET /loans/:id/agreement` einen Entwurf zum Ausdrucken. Alternativ lädt die Geräteausgabe einen Scan des unterschriebenen Papiervertrags hoch (PDF, JPEG oder PNG bis 10 MB, Typ an den ersten Bytes erkannt); er ersetzt die fehlenden Unterschriften und ist dann die Vertragsdatei.
+- **Bild der Unterschrift:** PNG, höchstens 60 KB, im Objektspeicher unter `schools/<id>/signatures/…` (`StorageService`, lokal Garage, in Tests im Speicher).
 
 ## Erinnerungen und Benachrichtigungen
 
