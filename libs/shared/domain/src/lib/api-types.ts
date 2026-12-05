@@ -191,6 +191,8 @@ export interface DeviceDetail extends DeviceListItem {
   createdAt: string;
   updatedAt: string;
   accessories: AccessoryItem[];
+  /** Offene Ausleihe, zu der das Gerät gerade gehört (reserviert oder verliehen). */
+  currentLoan: { id: string; borrower: string; dueOn: string | null } | null;
   /** Statuswechsel, die die anfragende Person jetzt auslösen darf. */
   events: ManualDeviceEvent[];
   history: DeviceHistoryEntry[];

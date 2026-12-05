@@ -5,6 +5,8 @@ import {
   deviceModels,
   devices,
   deviceSets,
+  loanItems,
+  loans,
   locations,
   memberships,
   users,
@@ -46,6 +48,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNull,
   ne,
   or,
   sql,
@@ -473,6 +476,20 @@ export class InventoryService {
       .where(eq(accessories.deviceId, id))
       .orderBy(asc(accessories.createdAt));
 
+    const [loan] = await tx
+      .select({
+        id: loans.id,
+        dueOn: loans.dueOn,
+        givenName: users.givenName,
+        familyName: users.familyName,
+      })
+      .from(loanItems)
+      .innerJoin(loans, eq(loans.id, loanItems.loanId))
+      .innerJoin(memberships, eq(memberships.id, loans.borrowerMembershipId))
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(and(eq(loanItems.deviceId, id), isNull(loanItems.releasedAt)))
+      .limit(1);
+
     const events = ctx.supportAccess
       ? []
       : availableEvents(deviceMachine, d.status, {
@@ -498,6 +515,13 @@ export class InventoryService {
         serialNumber: a.serialNumber,
         status: a.status,
       })),
+      currentLoan: loan
+        ? {
+            id: loan.id,
+            borrower: `${loan.givenName ?? ''} ${loan.familyName ?? ''}`.trim(),
+            dueOn: loan.dueOn,
+          }
+        : null,
       events,
       history: await this.history(tx, id),
     };

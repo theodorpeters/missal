@@ -169,7 +169,30 @@ export const appRoutes: Route[] = [
           {
             path: 'loans',
             canActivate: [permissionGuard('loan.view')],
-            loadComponent: phaseOne,
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./features/loans/loans.page').then(
+                    (m) => m.LoansPage,
+                  ),
+              },
+              {
+                path: 'new',
+                canActivate: [permissionGuard('loan.request')],
+                loadComponent: () =>
+                  import('./features/loans/loan-request.page').then(
+                    (m) => m.LoanRequestPage,
+                  ),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./features/loans/loan-detail.page').then(
+                    (m) => m.LoanDetailPage,
+                  ),
+              },
+            ],
           },
           {
             path: 'appointments',

@@ -80,9 +80,9 @@ test.describe('Anmeldung', () => {
     await signInWithEmail(page, demoEmail('lehrkraft'), DEMO_PASSWORD);
     await expectDashboard(page, 'Lena');
     const nav = page.getByRole('navigation', { name: 'Menü' });
-    // Das Inventar ist für die Schulverwaltung; Lehrkräfte sehen Geräte später über Ausleihen.
+    // Das Inventar ist für die Schulverwaltung; Lehrkräfte sehen Geräte über Ausleihen.
     await expect(nav.getByRole('link', { name: 'Geräte' })).toHaveCount(0);
-    await nav.getByRole('link', { name: 'Ausleihen' }).click();
+    await nav.getByRole('link', { name: 'Termine' }).click();
     await expect(page.getByText('Noch nicht da')).toBeVisible();
   });
 
