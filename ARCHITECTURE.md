@@ -104,6 +104,11 @@ sequenceDiagram
 - **Versionen:** Jede Aktion schickt die zuletzt gesehene `version`. Hat jemand anderes inzwischen geändert, antwortet die API mit `STALE`.
 - **Übergabeprotokolle** halten Zustand, Checkliste (z. B. Ladegerät dabei) und Notizen bei Ausgabe und Rücknahme fest.
 
+## Gerätesätze
+
+- Klassensätze, Koffer und Ladewagen (`device_sets`) fassen Geräte zusammen; ein Gerät gehört zu höchstens einem Satz (`devices.device_set_id`). Sehen darf sie, wer Geräte der ganzen Schule sieht, ändern nur `device.manage` (Schul-Admin).
+- Auflösen eines Satzes lässt die Geräte im Inventar. Hinzufügen und Herausnehmen steht im Verlauf des Geräts (`device.set_add`, `device.set_remove`).
+
 ## Leihvertrag und Unterschrift
 
 - **Vorlage:** Die Schule pflegt eine Markdown-Vorlage mit Platzhaltern (`{{name}}`, `{{class}}`, `{{school}}`, `{{devices}}`, `{{startsOn}}`, `{{dueOn}}`, `{{date}}`). Speichern veröffentlicht eine neue Version, alte Verträge behalten ihre.
