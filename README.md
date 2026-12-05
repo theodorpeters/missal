@@ -2,6 +2,8 @@
 
 Schulgeräte einfach verwalten: Inventar, Ausleihe mit Vertrag, Termine an der Geräteausgabe und Problemmeldungen – für Schulleitung, Geräteausgabe, Lehrkräfte, Schülerinnen, Schüler und Eltern. Ein Projekt im Digitechnikum-Stipendium, Pilot an der Ziehenschule.
 
+Das Problem: Schulen verwalten Leihgeräte heute oft mit Excel-Listen, Papierformularen und E-Mails. Niemand weiß sicher, wo welches Gerät ist, welches defekt ist und wann es zurückkommt. Missal verwaltet Laptops, iPads, Tablets, Stifte, Ladegeräte, Gerätekoffer und Ladewagen an einem Ort.
+
 > **Stand: Phase 1, Teil 1 (Inventar).** Fundament aus Phase 0: Anmelden, Einladungen, Konten ohne E-Mail, Zwei-Faktor-Anmeldung, Schulwechsel, Rollen und Berechtigungen, Startseite pro Rolle. Neu: Inventar mit Geräten, Modellen, Standorten, Zubehör, Statuswechseln und Verlauf, CSV-Import und -Export, QR-Etiketten und Fundseite. Ausleihe, Termine und Tickets folgen; Datenbank, Rechte und Zustandsautomaten dafür sind schon angelegt.
 
 Privates Repository, kein Open Source.
