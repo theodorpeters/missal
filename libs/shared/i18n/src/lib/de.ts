@@ -356,6 +356,22 @@ export const de = {
     },
   },
   loans: {
+    agreement: {
+      title: 'Leihvertrag',
+      text: 'Vertragstext',
+      roles: { borrower: 'Ausleihende Person', guardian: 'Elternteil' },
+      signedBy: 'unterschrieben von {{name}} am {{date}}',
+      missing: 'fehlt noch',
+      sign: 'Vertrag unterschreiben',
+      signInPerson: '{{name}} hier unterschreiben lassen',
+      signSelf: 'Vertrag unterschreiben',
+      signFor: 'Unterschrift von {{name}} ({{role}})',
+      handDevice:
+        'Gib das Gerät der Person, damit sie den Vertrag liest und selbst unterschreibt.',
+      read: 'Ich habe den Vertrag gelesen und bin einverstanden.',
+      submit: 'Unterschreiben',
+      done: 'Unterschrift gespeichert. Status: {{status}}',
+    },
     title: 'Ausleihen',
     request: 'Ausleihe beantragen',
     groups: {
@@ -541,7 +557,47 @@ export const de = {
     date: 'Bitte ein gültiges Datum eingeben (TT.MM.JJJJ).',
     warrantyBeforePurchase: 'Die Garantie kann nicht vor dem Kauf enden.',
   },
+  signature: {
+    hint: 'Unterschreib mit Finger, Stift oder Maus im weißen Feld.',
+    canvas: 'Unterschriftenfeld',
+    typed: 'Oder tipp deinen Namen ein',
+    clear: 'Löschen',
+  },
   agreements: {
+    template: {
+      title: 'Vertragsvorlage',
+      intro:
+        'Aus dieser Vorlage entsteht der Leihvertrag, wenn Geräte einer Dauerausleihe zugewiesen werden. Wer ausleiht, unterschreibt ihn am Bildschirm, bei Minderjährigen auch ein Elternteil.',
+      current: 'Aktuell gilt Fassung {{version}} vom {{date}}.',
+      none: 'Noch keine Vorlage veröffentlicht. Bis dahin laufen Ausleihen ohne Vertrag.',
+      name: 'Titel',
+      body: 'Vertragstext (Markdown)',
+      placeholderHelp:
+        'Platzhalter werden beim Erstellen des Vertrags ausgefüllt. Tipp auf einen, um ihn an der Schreibmarke einzufügen.',
+      publish: 'Veröffentlichen',
+      preview: 'Vorschau mit Beispieldaten',
+      versions: 'Fassungen',
+      version: 'Fassung {{version}}: {{title}}, veröffentlicht am {{date}}',
+      retired: '(abgelöst am {{date}})',
+      published:
+        'Fassung {{version}} ist veröffentlicht. Neue Verträge nutzen ab jetzt diesen Text.',
+      defaultTitle: 'Leihvertrag für ein schulisches Leihgerät',
+      defaultBody:
+        '# Leihvertrag\n\nZwischen der [[school]] und [[name]], Klasse [[class]].\n\n## 1. Leihgeräte\n\n[[devices]]\n\n## 2. Dauer\n\nBeginn: [[startsOn]]\nRückgabe: [[dueOn]]\n\n## 3. Pflichten\n\nDas Gerät wird sorgfältig behandelt und nur für schulische Zwecke genutzt. Schäden oder Verlust werden sofort an der Geräteausgabe gemeldet.\n\n## 4. Rückgabe\n\nDas Gerät wird vollständig, mit Zubehör und zurückgesetzt zurückgegeben.\n\n[[date]]\n\n(Beispieltext: Bitte von der Schule prüfen und anpassen lassen.)',
+    },
+    placeholders: {
+      name: 'Name der ausleihenden Person',
+      class: 'Klasse',
+      school: 'Name der Schule',
+      devices: 'Liste der Geräte mit Inventar- und Seriennummer',
+      startsOn: 'Beginn der Ausleihe',
+      dueOn: 'Rückgabedatum oder „bis auf Weiteres“',
+      date: 'Datum, an dem der Vertrag erstellt wird',
+    },
+    sample: {
+      name: 'Kim Beispiel',
+      devices: '- TAB-0001: Beispiel Tablet 10, Seriennummer SN-12345',
+    },
     deviceLine:
       '- {{inventoryNumber}}: {{device}}, Seriennummer {{serialNumber}}',
     openEnd: 'bis auf Weiteres',

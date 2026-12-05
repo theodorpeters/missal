@@ -54,6 +54,14 @@ import { LoanStatusComponent } from '../../shared/loan-status.component';
     <ng-container *transloco="let t">
       <div class="head">
         <h1>{{ t('loans.title') }}</h1>
+        <a
+          mat-stroked-button
+          routerLink="/loans/agreement"
+          *missalCan="'agreement.template.manage'"
+        >
+          <mat-icon aria-hidden="true">draw</mat-icon
+          >{{ t('agreements.template.title') }}
+        </a>
         <a mat-flat-button routerLink="/loans/new" *missalCan="'loan.request'">
           <mat-icon aria-hidden="true">add</mat-icon>{{ t('loans.request') }}
         </a>

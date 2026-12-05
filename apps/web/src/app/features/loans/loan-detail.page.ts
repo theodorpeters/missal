@@ -35,6 +35,7 @@ import { toUiError } from '../../core/api-error';
 import { SessionStore } from '../../core/session.store';
 import { MissalDatePipe } from '../../shared/date.pipe';
 import { LoanStatusComponent } from '../../shared/loan-status.component';
+import { LoanAgreementComponent } from './loan-agreement.component';
 import { errorKey, zodValidator } from '../../shared/zod-validator';
 
 interface ChecklistRow {
@@ -47,6 +48,7 @@ interface ChecklistRow {
 @Component({
   selector: 'missal-loan-detail-page',
   imports: [
+    LoanAgreementComponent,
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
@@ -282,6 +284,14 @@ interface ChecklistRow {
               </ng-template>
             </mat-card-content>
           </mat-card>
+
+          @if (l.agreement) {
+            <missal-loan-agreement
+              class="wide"
+              [loan]="l"
+              (updated)="signed($event)"
+            />
+          }
 
           <mat-card appearance="outlined">
             <mat-card-header>
@@ -655,6 +665,16 @@ export class LoanDetailPage {
       notes: notes || null,
       ...(action === 'return' ? { damageFound } : {}),
     });
+  }
+
+  protected signed(next: LoanDetail): void {
+    this.loan.set(next);
+    this.error.set(null);
+    this.message.set(
+      this.transloco.translate('loans.agreement.done', {
+        status: this.transloco.translate('loans.statuses.' + next.status),
+      }),
+    );
   }
 
   protected async run(endpoint: string, body: object): Promise<void> {

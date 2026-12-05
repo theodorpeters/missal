@@ -350,6 +350,22 @@ export const en: Translations = {
     },
   },
   loans: {
+    agreement: {
+      title: 'Loan agreement',
+      text: 'Agreement text',
+      roles: { borrower: 'Borrower', guardian: 'Parent' },
+      signedBy: 'signed by {{name}} on {{date}}',
+      missing: 'still missing',
+      sign: 'Sign agreement',
+      signInPerson: 'Let {{name}} sign here',
+      signSelf: 'Sign agreement',
+      signFor: 'Signature of {{name}} ({{role}})',
+      handDevice:
+        'Hand the device to the person so they can read the agreement and sign it themselves.',
+      read: 'I have read the agreement and agree to it.',
+      submit: 'Sign',
+      done: 'Signature saved. Status: {{status}}',
+    },
     title: 'Loans',
     request: 'Request a loan',
     groups: {
@@ -532,7 +548,47 @@ export const en: Translations = {
     date: 'Please enter a valid date (DD.MM.YYYY).',
     warrantyBeforePurchase: 'The warranty cannot end before the purchase.',
   },
+  signature: {
+    hint: 'Sign with your finger, a pen or the mouse in the white box.',
+    canvas: 'Signature field',
+    typed: 'Or type your name',
+    clear: 'Clear',
+  },
   agreements: {
+    template: {
+      title: 'Agreement template',
+      intro:
+        'This template becomes the loan agreement when devices are assigned to a long-term loan. The borrower signs it on screen, for minors a parent signs as well.',
+      current: 'Version {{version}} from {{date}} is in use.',
+      none: 'No template published yet. Until then, loans run without an agreement.',
+      name: 'Title',
+      body: 'Agreement text (Markdown)',
+      placeholderHelp:
+        'Placeholders are filled in when the agreement is created. Tap one to insert it at the cursor.',
+      publish: 'Publish',
+      preview: 'Preview with sample data',
+      versions: 'Versions',
+      version: 'Version {{version}}: {{title}}, published on {{date}}',
+      retired: '(replaced on {{date}})',
+      published:
+        'Version {{version}} is published. New agreements use this text from now on.',
+      defaultTitle: 'Loan agreement for a school device',
+      defaultBody:
+        '# Loan agreement\n\nBetween [[school]] and [[name]], class [[class]].\n\n## 1. Devices\n\n[[devices]]\n\n## 2. Duration\n\nStart: [[startsOn]]\nReturn: [[dueOn]]\n\n## 3. Duties\n\nThe device is handled with care and used for school purposes only. Damage or loss is reported to the device desk right away.\n\n## 4. Return\n\nThe device is returned complete, with accessories and reset.\n\n[[date]]\n\n(Sample text: please have it checked and adapted by the school.)',
+    },
+    placeholders: {
+      name: 'Name of the borrower',
+      class: 'Class',
+      school: 'Name of the school',
+      devices: 'List of devices with inventory and serial number',
+      startsOn: 'Start of the loan',
+      dueOn: 'Return date or “until further notice”',
+      date: 'Date the agreement is created',
+    },
+    sample: {
+      name: 'Kim Example',
+      devices: '- TAB-0001: Sample Tablet 10, serial number SN-12345',
+    },
     deviceLine:
       '- {{inventoryNumber}}: {{device}}, serial number {{serialNumber}}',
     openEnd: 'until further notice',
