@@ -104,6 +104,14 @@ sequenceDiagram
 - **Versionen:** Jede Aktion schickt die zuletzt gesehene `version`. Hat jemand anderes inzwischen geändert, antwortet die API mit `STALE`.
 - **Übergabeprotokolle** halten Zustand, Checkliste (z. B. Ladegerät dabei) und Notizen bei Ausgabe und Rücknahme fest.
 
+## Leihvertrag und Unterschrift
+
+- **Vorlage:** Die Schule pflegt eine Markdown-Vorlage mit Platzhaltern (`{{name}}`, `{{class}}`, `{{school}}`, `{{devices}}`, `{{startsOn}}`, `{{dueOn}}`, `{{date}}`). Speichern veröffentlicht eine neue Version, alte Verträge behalten ihre.
+- **Wann ein Vertrag nötig ist:** Gibt es eine veröffentlichte Vorlage, bekommen Dauerausleihen beim Zuweisen der Geräte einen Vertrag (`assign_device` → „wartet auf Unterschrift“), kurze nur mit `shortTermRequiresAgreement`. Ohne Vorlage läuft alles wie bisher.
+- **Was unterschrieben wird:** der ausgefüllte Text (`loan_agreements.rendered_text`) mit SHA-256. Wer unterschreibt, schickt die Prüfsumme des Texts mit, den er gesehen hat; passt sie nicht, antwortet die API mit `STALE`.
+- **Wer unterschreibt:** immer die ausleihende Person, bei Minderjährigen (`requires_guardian_consent`) zusätzlich ein verknüpftes Elternteil. Entweder in der eigenen App oder vor Ort am Gerät der Ausgabe (`signerMembershipId`, Recht `loan.handover`; das Audit-Log hält fest, wer dabei war). Sind alle da, wird die Ausleihe als System abholbereit (`signatures_complete`).
+- **Bild der Unterschrift:** PNG, höchstens 150 KB, im Objektspeicher unter `schools/<id>/signatures/…` (`StorageService`, lokal Garage, in Tests im Speicher).
+
 ## Erinnerungen und Benachrichtigungen
 
 - **Täglicher Lauf** (`LoanRemindersService`, gestartet von `LoanRemindersScheduler` ab `REMINDER_HOUR` Uhr): setzt aktive Ausleihen nach dem Rückgabedatum über den Automaten auf „überfällig“, erinnert die Ausleihenden (vor der Rückgabe und bei Verzug wiederholt), informiert nach einer Woche die Klassenleitung und schickt der Geräteausgabe eine Übersicht. Die Abstände stehen in den Schuleinstellungen (`reminders`), die Regeln in `decideReminders` (`libs/shared/domain`).
