@@ -86,6 +86,16 @@ sequenceDiagram
 - Optimistisches Sperren (`version`-Spalte) bei Ausleihen und Tickets verhindert doppelte Statuswechsel.
 - Zustandsautomaten für Ausleihe, Ticket, Termin und Gerät liegen in `libs/shared/domain/src/lib/machines.ts` und sagen auch, wer welchen Übergang auslösen darf.
 
+## Inventar
+
+- **Geräte, Modelle, Standorte und Zubehör** gehören jeweils einer Schule. Inventar- und Seriennummern sind pro Schule eindeutig, Seriennummern werden ohne Leerzeichen und in Großbuchstaben gespeichert.
+- **Status** ändert sich nur über den Zustandsautomaten `deviceMachine`. Von Hand gibt es „defekt“, „verloren“, „wiedergefunden“ und „ausmustern“; Ausgabe, Rückgabe und Reparatur kommen mit Ausleihe und Tickets.
+- **Verlauf:** Es gibt keine eigene Historientabelle. Die Detailseite liest die Einträge zum Gerät und seinem Zubehör aus dem Audit-Log, mit geänderten Feldern.
+- **QR-Codes** enthalten nur `https://<adresse>/q/<token>`. Das Token ist zufällig (gut 130 Bit) und lässt sich erneuern. Ohne Anmeldung verrät `GET /api/qr/:token` nur die Schule (Fundseite); angemeldet führt `/q/:token` zur Geräteseite, wenn die Person das Inventar sehen darf.
+- **Etiketten** erzeugt der Browser (QR als Bild, Druckansicht A4 mit 3 × 8 Etiketten); der Server liefert nur die Daten.
+- **CSV:** Import und Export mit `;`, UTF-8 und BOM, damit Excel Umlaute richtig zeigt. Der Import prüft erst (Vorschau mit Fehlern pro Zeile), legt fehlende Modelle und Standorte an und übernimmt dann alle fehlerfreien Zeilen in einer Transaktion.
+- Lehrkräfte, Schüler und Eltern sehen Geräte später über ihre Ausleihen; die Inventarseiten brauchen `device.view` mit Reichweite „Schule“.
+
 ## Tests
 
 | Ebene           | Wo                                         | Was                                                         |

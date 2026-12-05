@@ -6,7 +6,7 @@ Lies diese Datei vollständig, bevor du Code schreibst. Danach [ARCHITECTURE.md]
 
 Missal verwaltet Leihgeräte an Schulen: Inventar, Ausleihe mit Vertrag (bei Minderjährigen mit Unterschrift der Eltern), Termine an der Geräteausgabe und Problemmeldungen (Tickets). Pilot ist die Ziehenschule in Frankfurt am Main. Entwickelt wird es von vier Stipendiaten des Digitechnikums (Sebastian, Davyd, Rasmus, Theo). Mehrere Schulen nutzen dieselbe Installation.
 
-**Stand:** Phase 0 ist fertig (Fundament: Anmeldung, Einladungen, Konten ohne E-Mail, 2FA, Rollen, Startseiten). Phase 1 baut Inventar, Ausleihe, Termine und Tickets. Schema, Berechtigungen und Zustandsautomaten dafür existieren schon.
+**Stand:** Phase 0 ist fertig (Fundament: Anmeldung, Einladungen, Konten ohne E-Mail, 2FA, Rollen, Startseiten). Aus Phase 1 ist das Inventar fertig (`apps/api/src/modules/inventory`, `apps/web/src/app/features/devices`, `libs/shared/domain/src/lib/inventory.ts`). Als Nächstes: Ausleihe, dann Termine und Tickets. Schema, Berechtigungen und Zustandsautomaten dafür existieren schon.
 
 ## Rollen
 
@@ -60,6 +60,8 @@ Führe Aufgaben über Nx aus (`pnpm nx run <projekt>:<target>`), nicht direkt ü
 - Endpunkt mit Berechtigung und Reichweite: `apps/api/src/modules/school/members.controller.ts`
 - Ablauf mit mehreren Schritten und Rollen: `apps/api/src/modules/invitations/invitations.service.ts`
 - Seite mit Formularen, Berechtigungen und Tabelle: `apps/web/src/app/features/people/`
+- Liste mit Filtern in der Adresse, Detailseite mit Statuswechseln und Verlauf aus dem Audit-Log: `apps/web/src/app/features/devices/` und `apps/api/src/modules/inventory/`
+- CSV-Import mit Vorschau (erst prüfen, dann importieren): `parseDeviceImport` in `libs/shared/domain/src/lib/inventory.ts`
 - Integrationstest: `apps/api/src/app/api.integration.spec.ts`
 - E2E-Test: `apps/web-e2e/src/school-admin.spec.ts`
 

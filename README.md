@@ -2,7 +2,7 @@
 
 Schulgeräte einfach verwalten: Inventar, Ausleihe mit Vertrag, Termine an der Geräteausgabe und Problemmeldungen – für Schulleitung, Geräteausgabe, Lehrkräfte, Schülerinnen, Schüler und Eltern. Ein Projekt im Digitechnikum-Stipendium, Pilot an der Ziehenschule.
 
-> **Stand: Phase 0 (Fundament).** Anmelden, Einladungen, Konten ohne E-Mail, Zwei-Faktor-Anmeldung, Schulwechsel, Rollen und Berechtigungen, Startseite pro Rolle. Inventar, Ausleihe, Termine und Tickets folgen in Phase 1; Datenbank, Rechte und Zustandsautomaten dafür sind schon angelegt.
+> **Stand: Phase 1, Teil 1 (Inventar).** Fundament aus Phase 0: Anmelden, Einladungen, Konten ohne E-Mail, Zwei-Faktor-Anmeldung, Schulwechsel, Rollen und Berechtigungen, Startseite pro Rolle. Neu: Inventar mit Geräten, Modellen, Standorten, Zubehör, Statuswechseln und Verlauf, CSV-Import und -Export, QR-Etiketten und Fundseite. Ausleihe, Termine und Tickets folgen; Datenbank, Rechte und Zustandsautomaten dafür sind schon angelegt.
 
 Privates Repository, kein Open Source.
 
