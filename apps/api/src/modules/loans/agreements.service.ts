@@ -379,7 +379,7 @@ export class AgreementsService {
       canUploadScan:
         pending &&
         loan.status === 'awaiting_signature' &&
-        can(ctx.permissions, 'loan.handover', 'school'),
+        can(ctx.permissions, 'agreement.upload_paper', 'school'),
       paper: paperRow
         ? { checkedBy: paperRow.name, at: paperRow.signedAt.toISOString() }
         : null,
@@ -551,7 +551,10 @@ export class AgreementsService {
     bytes: Buffer,
     requestId?: string,
   ): Promise<void> {
-    if (!can(ctx.permissions, 'loan.handover', 'school') || !ctx.membershipId)
+    if (
+      !can(ctx.permissions, 'agreement.upload_paper', 'school') ||
+      !ctx.membershipId
+    )
       throw new ApiException('FORBIDDEN');
     const agreement = await this.openAgreement(tx, loan.id);
     if (!agreement || agreement.status !== 'pending_signatures')

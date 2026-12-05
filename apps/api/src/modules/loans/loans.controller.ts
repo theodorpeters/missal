@@ -208,7 +208,7 @@ export class LoansController {
   /** Scan eines unterschriebenen Papiervertrags (PDF, JPEG, PNG; höchstens 10 MB). */
   @Post(':id/agreement/scan')
   @HttpCode(200)
-  @RequirePermission('loan.handover')
+  @RequirePermission('agreement.upload_paper')
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: SCAN_MAX_BYTES, files: 1 } }),
   )
