@@ -1,0 +1,177 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import {
+  assignLoanSchema,
+  cancelLoanSchema,
+  createLoanSchema,
+  decideLoanSchema,
+  extendLoanSchema,
+  issueLoanSchema,
+  loanListQuerySchema,
+  rejectLoanSchema,
+  returnLoanSchema,
+  type CreateLoanInput,
+  type LoanDetail,
+  type LoanListQuery,
+  type LoanListResponse,
+} from '@missal/domain';
+import type { z } from 'zod';
+import { Ctx, RequirePermission } from '../../core/context/decorators';
+import type { SchoolContext } from '../../core/context/request-context';
+import { ApiException } from '../../core/errors/api-exception';
+import { ZodPipe } from '../../core/validation/zod.pipe';
+import { LoansService } from './loans.service';
+
+type Req = { id?: string };
+const uuid = new ParseUUIDPipe({
+  exceptionFactory: () => new ApiException('NOT_FOUND'),
+});
+
+/**
+ * Ausleihen. Die Berechtigung am Endpunkt ist die Mindestanforderung; Umfang
+ * (eigene, Klasse, Kinder) und erlaubte Übergänge prüft der LoansService.
+ */
+@Controller('school/loans')
+export class LoansController {
+  constructor(private readonly loans: LoansService) {}
+
+  @Get()
+  @RequirePermission('loan.view')
+  list(
+    @Ctx() ctx: SchoolContext,
+    @Query(new ZodPipe(loanListQuerySchema)) query: LoanListQuery,
+  ): Promise<LoanListResponse> {
+    return this.loans.list(ctx, query);
+  }
+
+  @Get(':id')
+  @RequirePermission('loan.view')
+  get(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+  ): Promise<LoanDetail> {
+    return this.loans.get(ctx, id);
+  }
+
+  @Post()
+  @RequirePermission('loan.request')
+  create(
+    @Ctx() ctx: SchoolContext,
+    @Body(new ZodPipe(createLoanSchema)) input: CreateLoanInput,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.create(ctx, input, req.id);
+  }
+
+  @Post(':id/approve')
+  @HttpCode(200)
+  @RequirePermission('loan.approve')
+  approve(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(decideLoanSchema))
+    body: z.output<typeof decideLoanSchema>,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.approve(ctx, id, body.version, req.id);
+  }
+
+  @Post(':id/reject')
+  @HttpCode(200)
+  @RequirePermission('loan.approve')
+  reject(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(rejectLoanSchema))
+    body: z.output<typeof rejectLoanSchema>,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.reject(ctx, id, body.version, body.reason, req.id);
+  }
+
+  @Post(':id/assign')
+  @HttpCode(200)
+  @RequirePermission('loan.assign_device')
+  assign(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(assignLoanSchema))
+    body: z.output<typeof assignLoanSchema>,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.assign(ctx, id, body.version, body.deviceIds, req.id);
+  }
+
+  @Post(':id/issue')
+  @HttpCode(200)
+  @RequirePermission('loan.handover')
+  issue(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(issueLoanSchema)) body: z.output<typeof issueLoanSchema>,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.issue(ctx, id, body, req.id);
+  }
+
+  @Post(':id/return')
+  @HttpCode(200)
+  @RequirePermission('loan.handover')
+  return(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(returnLoanSchema))
+    body: z.output<typeof returnLoanSchema>,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.return(ctx, id, body, req.id);
+  }
+
+  @Post(':id/close')
+  @HttpCode(200)
+  @RequirePermission('loan.close')
+  close(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(decideLoanSchema))
+    body: z.output<typeof decideLoanSchema>,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.close(ctx, id, body.version, req.id);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @RequirePermission('loan.cancel')
+  cancel(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(cancelLoanSchema))
+    body: z.output<typeof cancelLoanSchema>,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.cancel(ctx, id, body.version, body.reason, req.id);
+  }
+
+  @Post(':id/extend')
+  @HttpCode(200)
+  @RequirePermission('loan.extend')
+  extend(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(extendLoanSchema))
+    body: z.output<typeof extendLoanSchema>,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.extend(ctx, id, body.version, body.dueOn, req.id);
+  }
+}

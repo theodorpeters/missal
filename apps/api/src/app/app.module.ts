@@ -16,6 +16,8 @@ import {
 } from '../modules/inventory/inventory.controller';
 import { InventoryService } from '../modules/inventory/inventory.service';
 import { QrController } from '../modules/inventory/qr.controller';
+import { LoansController } from '../modules/loans/loans.controller';
+import { LoansService } from '../modules/loans/loans.service';
 import {
   PublicInvitationsController,
   SchoolInvitationsController,
@@ -29,8 +31,8 @@ import { MembersController } from '../modules/school/members.controller';
 import { SchoolController } from '../modules/school/school.controller';
 
 /**
- * Fachmodule liegen unter src/modules/. Phase 1: Inventar ist da, Ausleihe,
- * Termine und Tickets folgen.
+ * Fachmodule liegen unter src/modules/. Phase 1: Inventar und Ausleihe sind da,
+ * Termine und Tickets folgen (docs/phase-1.md).
  */
 @Module({
   imports: [
@@ -56,12 +58,14 @@ import { SchoolController } from '../modules/school/school.controller';
     DevicesController,
     AccessoriesController,
     QrController,
+    LoansController,
   ],
   providers: [
     UserAccountsService,
     InvitationsService,
     DashboardService,
     InventoryService,
+    LoansService,
   ],
 })
 export class AppModule {}
