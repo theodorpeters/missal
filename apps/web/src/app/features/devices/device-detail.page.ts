@@ -96,6 +96,16 @@ type Confirm = ManualDeviceEvent | 'renewQr' | null;
                 <dd>{{ t('devices.conditions.' + d.condition) }}</dd>
                 <dt>{{ t('devices.location') }}</dt>
                 <dd>{{ d.location?.name ?? '–' }}</dd>
+                <dt>{{ t('devices.detail.set') }}</dt>
+                <dd data-testid="device-set">
+                  @if (d.set; as set) {
+                    <a [routerLink]="['/devices/sets', set.id]">{{
+                      set.name
+                    }}</a>
+                  } @else {
+                    –
+                  }
+                </dd>
                 <dt>{{ t('devices.purchasedOn') }}</dt>
                 <dd>
                   {{ d.purchasedOn ? (d.purchasedOn | missalDate) : '–' }}

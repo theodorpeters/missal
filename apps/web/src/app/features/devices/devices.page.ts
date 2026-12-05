@@ -97,6 +97,10 @@ import { MissalDatePipe } from '../../shared/date.pipe';
             <mat-icon aria-hidden="true">download</mat-icon
             >{{ t('devices.export') }}
           </button>
+          <a mat-stroked-button routerLink="/devices/sets">
+            <mat-icon aria-hidden="true">inventory_2</mat-icon
+            >{{ t('deviceSets.title') }}
+          </a>
           <a
             mat-stroked-button
             routerLink="/devices/catalog"
