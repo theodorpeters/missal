@@ -47,6 +47,7 @@ const NAV: NavItem[] = [
     icon: 'devices',
     label: 'nav.devices',
     permission: 'device.view',
+    scope: 'school',
   },
   {
     path: '/loans',

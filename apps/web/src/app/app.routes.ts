@@ -7,6 +7,9 @@ import {
   signedInGuard,
 } from './core/guards';
 
+const deviceForm = () =>
+  import('./features/devices/device-form.page').then((m) => m.DeviceFormPage);
+
 const phaseOne = () =>
   import('./features/placeholder/phase-one.page').then((m) => m.PhaseOnePage);
 
@@ -59,6 +62,25 @@ export const appRoutes: Route[] = [
       ),
   },
   {
+    // Ziel der QR-Codes auf den Geräten; ohne Anmeldung erreichbar.
+    path: 'q/:token',
+    loadComponent: () =>
+      import('./features/found/found.page').then((m) => m.FoundPage),
+  },
+  {
+    // Druckansicht ohne App-Hülle; muss vor `devices/:id` stehen.
+    path: 'devices/labels',
+    canActivate: [signedInGuard, dutiesDoneGuard, schoolGuard],
+    children: [
+      {
+        path: '',
+        canActivate: [permissionGuard('device.labels.print', 'school')],
+        loadComponent: () =>
+          import('./features/devices/labels.page').then((m) => m.LabelsPage),
+      },
+    ],
+  },
+  {
     path: '',
     canActivate: [signedInGuard, dutiesDoneGuard],
     loadComponent: () =>
@@ -98,8 +120,51 @@ export const appRoutes: Route[] = [
           },
           {
             path: 'devices',
-            canActivate: [permissionGuard('device.view')],
-            loadComponent: phaseOne,
+            canActivate: [permissionGuard('device.view', 'school')],
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./features/devices/devices.page').then(
+                    (m) => m.DevicesPage,
+                  ),
+              },
+              {
+                path: 'new',
+                canActivate: [permissionGuard('device.manage', 'school')],
+                loadComponent: deviceForm,
+              },
+              {
+                path: 'catalog',
+                canActivate: [permissionGuard('device.manage', 'school')],
+                loadComponent: () =>
+                  import('./features/devices/catalog.page').then(
+                    (m) => m.CatalogPage,
+                  ),
+              },
+              {
+                path: 'import',
+                canActivate: [
+                  permissionGuard('device.import_export', 'school'),
+                ],
+                loadComponent: () =>
+                  import('./features/devices/import.page').then(
+                    (m) => m.ImportPage,
+                  ),
+              },
+              {
+                path: ':id/edit',
+                canActivate: [permissionGuard('device.manage', 'school')],
+                loadComponent: deviceForm,
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./features/devices/device-detail.page').then(
+                    (m) => m.DeviceDetailPage,
+                  ),
+              },
+            ],
           },
           {
             path: 'loans',
