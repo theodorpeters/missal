@@ -20,6 +20,12 @@ export const en: Translations = {
     language: 'Language',
     darkMode: 'Dark theme',
     comingSoon: 'Coming in phase 1',
+    itemsPerPage: 'Per page',
+    firstPage: 'First page',
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
+    lastPage: 'Last page',
+    range: '{{start}}–{{end}} of {{total}}',
   },
   nav: {
     dashboard: 'Home',
@@ -134,11 +140,11 @@ export const en: Translations = {
       classDevices: "My classes' devices",
     },
     nextSteps: {
+      addDevices: 'Add devices or import your inventory list as CSV.',
       inviteStaff: 'Invite teachers and the device desk.',
       createStudentAccounts:
         'Create accounts for younger students without email.',
-      phaseOne:
-        'Inventory, loans, appointments and issue reports follow in phase 1.',
+      phaseOne: 'Loans, appointments and problem reports are coming next.',
       noDevicesYet:
         'You have not borrowed any devices yet. Once you do, you will see them here.',
       guardianInfo:

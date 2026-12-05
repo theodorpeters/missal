@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -18,7 +19,13 @@ import { SessionStore } from '../../core/session.store';
 /** Startseite pro Rolle: Kennzahlen und „Was ist als Nächstes zu tun?“. */
 @Component({
   selector: 'missal-dashboard-page',
-  imports: [MatCardModule, MatIconModule, RouterLink, TranslocoDirective],
+  imports: [
+    NgTemplateOutlet,
+    MatCardModule,
+    MatIconModule,
+    RouterLink,
+    TranslocoDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -33,11 +40,7 @@ import { SessionStore } from '../../core/session.store';
       @if (data(); as d) {
         <section class="cards" [attr.aria-label]="t('nav.dashboard')">
           @for (card of d.cards; track card.key) {
-            <a
-              class="card-link"
-              [routerLink]="card.link"
-              [attr.data-testid]="'card-' + card.key"
-            >
+            <ng-template #body>
               <mat-card appearance="outlined">
                 <mat-card-content>
                   <div class="count">{{ card.count ?? '–' }}</div>
@@ -46,7 +49,21 @@ import { SessionStore } from '../../core/session.store';
                   </div>
                 </mat-card-content>
               </mat-card>
-            </a>
+            </ng-template>
+            @if (card.link; as link) {
+              <a
+                class="card-link"
+                [routerLink]="linkPath(link)"
+                [queryParams]="linkQuery(link)"
+                [attr.data-testid]="'card-' + card.key"
+              >
+                <ng-container [ngTemplateOutlet]="body" />
+              </a>
+            } @else {
+              <div class="card-link" [attr.data-testid]="'card-' + card.key">
+                <ng-container [ngTemplateOutlet]="body" />
+              </div>
+            }
           }
         </section>
         <section class="next">
@@ -133,5 +150,14 @@ export class DashboardPage implements OnInit {
     } catch (e) {
       this.error.set(toUiError(e).messageKey);
     }
+  }
+
+  /** Karten-Links dürfen Filter enthalten, z. B. `/devices?status=available`. */
+  protected linkPath(link: string): string {
+    return link.split('?')[0] ?? link;
+  }
+
+  protected linkQuery(link: string): Record<string, string> {
+    return Object.fromEntries(new URLSearchParams(link.split('?')[1] ?? ''));
   }
 }

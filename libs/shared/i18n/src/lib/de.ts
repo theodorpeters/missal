@@ -24,6 +24,12 @@ export const de = {
     language: 'Sprache',
     darkMode: 'Dunkles Design',
     comingSoon: 'Kommt in Phase 1',
+    itemsPerPage: 'Pro Seite',
+    firstPage: 'Erste Seite',
+    previousPage: 'Vorherige Seite',
+    nextPage: 'Nächste Seite',
+    lastPage: 'Letzte Seite',
+    range: '{{start}}–{{end}} von {{total}}',
   },
   nav: {
     dashboard: 'Start',
@@ -138,11 +144,11 @@ export const de = {
       classDevices: 'Geräte meiner Klassen',
     },
     nextSteps: {
+      addDevices: 'Lege Geräte an oder importiere deine Inventarliste als CSV.',
       inviteStaff: 'Lade Lehrkräfte und die Geräteausgabe ein.',
       createStudentAccounts:
         'Lege Konten für jüngere Schülerinnen und Schüler ohne E-Mail an.',
-      phaseOne:
-        'Inventar, Ausleihe, Termine und Problemmeldungen folgen in Phase 1.',
+      phaseOne: 'Ausleihe, Termine und Problemmeldungen folgen als Nächstes.',
       noDevicesYet:
         'Du hast noch keine Geräte ausgeliehen. Sobald es losgeht, siehst du sie hier.',
       guardianInfo:

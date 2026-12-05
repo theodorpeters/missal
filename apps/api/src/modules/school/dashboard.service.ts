@@ -16,7 +16,16 @@ import {
   type DashboardCard,
   type DashboardResponse,
 } from '@missal/domain';
-import { and, count, eq, gt, inArray, isNull, notInArray } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+} from 'drizzle-orm';
 import type { SchoolContext } from '../../core/context/request-context';
 import { TenantDb } from '../../core/database/tenant-db.service';
 
@@ -47,7 +56,7 @@ export class DashboardService {
               .from(devices)
               .where(eq(devices.status, 'available')),
           ),
-          link: '/devices',
+          link: '/devices?status=available',
         });
         cards.push({
           key: 'devicesInRepair',
@@ -57,11 +66,16 @@ export class DashboardService {
               .from(devices)
               .where(eq(devices.status, 'in_repair')),
           ),
-          link: '/devices',
+          link: '/devices?status=in_repair',
         });
         cards.push({
           key: 'devicesTotal',
-          count: await n(tx.select({ value: count() }).from(devices)),
+          count: await n(
+            tx
+              .select({ value: count() })
+              .from(devices)
+              .where(ne(devices.status, 'retired')),
+          ),
           link: '/devices',
         });
       }
@@ -124,19 +138,22 @@ export class DashboardService {
           cards.push({
             key: 'classDevices',
             count: await this.classDevices(tx, ctx.membershipId),
-            link: '/devices',
+            // Eigene Geräteseite folgt mit der Ausleihe.
+            link: null,
           });
         if (can(p, 'device.view', 'children'))
           cards.push({
             key: 'childrenDevices',
             count: await this.childrenDevices(tx, ctx.membershipId),
-            link: '/devices',
+            // Eigene Geräteseite folgt mit der Ausleihe.
+            link: null,
           });
         if (can(p, 'device.view', 'own'))
           cards.push({
             key: 'myDevices',
             count: await this.openItems(tx, [ctx.membershipId]),
-            link: '/devices',
+            // Eigene Geräteseite folgt mit der Ausleihe.
+            link: null,
           });
         if (can(p, 'ticket.view', 'own')) {
           cards.push({
@@ -166,6 +183,7 @@ export class DashboardService {
         nextSteps.push('createStudentAccounts');
       if (ctx.roles.includes('guardian')) nextSteps.push('guardianInfo');
       if (ctx.roles.includes('student')) nextSteps.push('noDevicesYet');
+      if (can(p, 'device.manage', 'school')) nextSteps.push('addDevices');
       nextSteps.push('phaseOne');
       return { cards, nextSteps };
     });
