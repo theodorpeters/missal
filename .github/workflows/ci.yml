@@ -82,7 +82,7 @@ jobs:
       # global-setup.ts setzt die Datenbank vor den Tests zurück und füllt Demo-Daten ein.
       - run: pnpm nx e2e web-e2e
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: dist/.playwright/apps/web-e2e
