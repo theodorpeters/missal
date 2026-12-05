@@ -1,3 +1,13 @@
+import type {
+  AccessoryStatus,
+  AccessoryType,
+  DeviceCondition,
+  DeviceCsvColumn,
+  DeviceImportLine,
+  DeviceType,
+  ManualDeviceEvent,
+} from './inventory';
+import type { DeviceState } from './machines';
 import type { Permission, Scope } from './permissions';
 import type { SchoolRole } from './roles';
 
@@ -21,6 +31,9 @@ export const ERROR_CODES = [
   'USERNAME_TAKEN',
   'EMAIL_TAKEN',
   'SLUG_TAKEN',
+  'INVENTORY_NUMBER_TAKEN',
+  'SERIAL_NUMBER_TAKEN',
+  'IN_USE',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -105,4 +118,102 @@ export interface PlatformSchool {
   city: string | null;
   status: 'active' | 'suspended';
   createdAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Inventar
+
+export interface LocationItem {
+  id: string;
+  name: string;
+  description: string | null;
+  deviceCount: number;
+  archived: boolean;
+}
+
+export interface DeviceModelItem {
+  id: string;
+  manufacturer: string;
+  name: string;
+  type: DeviceType;
+  summary: string | null;
+  deviceCount: number;
+}
+
+export interface DeviceListItem {
+  id: string;
+  inventoryNumber: string;
+  serialNumber: string;
+  status: DeviceState;
+  condition: DeviceCondition;
+  model: { id: string; manufacturer: string; name: string; type: DeviceType };
+  location: { id: string; name: string } | null;
+  warrantyUntil: string | null;
+}
+
+export interface DeviceListResponse {
+  items: DeviceListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Anzahl je Status über alle Seiten (für die Filterchips). */
+  statusCounts: Partial<Record<DeviceState, number>>;
+}
+
+export interface AccessoryItem {
+  id: string;
+  type: AccessoryType;
+  label: string | null;
+  serialNumber: string | null;
+  status: AccessoryStatus;
+}
+
+export interface DeviceHistoryEntry {
+  id: string;
+  at: string;
+  action: string;
+  /** Anzeigename der handelnden Person oder null bei System/Support. */
+  actor: string | null;
+  actorKind: 'user' | 'system' | 'platform_support';
+  /** Geänderte Felder (nur für Bearbeitungen) */
+  changes: { field: string; from: unknown; to: unknown }[];
+}
+
+export interface DeviceDetail extends DeviceListItem {
+  qrToken: string;
+  qrUrl: string;
+  purchasedOn: string | null;
+  mdmId: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  accessories: AccessoryItem[];
+  /** Statuswechsel, die die anfragende Person jetzt auslösen darf. */
+  events: ManualDeviceEvent[];
+  history: DeviceHistoryEntry[];
+}
+
+export interface DeviceImportResult {
+  missingColumns: DeviceCsvColumn[];
+  lines: DeviceImportLine[];
+  /** Neu anzulegende Modelle und Standorte (Hersteller + Modell bzw. Name). */
+  newModels: string[];
+  newLocations: string[];
+  valid: number;
+  invalid: number;
+  /** Nur nach dem echten Import gesetzt. */
+  imported: number | null;
+}
+
+export interface DeviceLabel {
+  id: string;
+  inventoryNumber: string;
+  model: string;
+  qrUrl: string;
+}
+
+/** Öffentliche Antwort auf einen QR-Scan: nur die Schule, kein Gerät. */
+export interface QrResolveResponse {
+  schoolId: string;
+  schoolName: string;
 }
