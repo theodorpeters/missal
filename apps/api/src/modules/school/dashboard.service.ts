@@ -138,22 +138,19 @@ export class DashboardService {
           cards.push({
             key: 'classDevices',
             count: await this.classDevices(tx, ctx.membershipId),
-            // Eigene Geräteseite folgt mit der Ausleihe.
-            link: null,
+            link: '/loans?group=active',
           });
         if (can(p, 'device.view', 'children'))
           cards.push({
             key: 'childrenDevices',
             count: await this.childrenDevices(tx, ctx.membershipId),
-            // Eigene Geräteseite folgt mit der Ausleihe.
-            link: null,
+            link: '/loans?group=active',
           });
         if (can(p, 'device.view', 'own'))
           cards.push({
             key: 'myDevices',
             count: await this.openItems(tx, [ctx.membershipId]),
-            // Eigene Geräteseite folgt mit der Ausleihe.
-            link: null,
+            link: '/loans?group=active',
           });
         if (can(p, 'ticket.view', 'own')) {
           cards.push({
