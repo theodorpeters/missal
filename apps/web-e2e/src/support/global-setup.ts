@@ -1,4 +1,6 @@
 import { execSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { workspaceRoot } from '@nx/devkit';
 import type { FullConfig } from '@playwright/test';
 
@@ -12,6 +14,10 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     execSync('pnpm exec nx run db:reset --skip-nx-cache', {
       cwd: workspaceRoot,
       stdio: 'inherit',
+    });
+    // Gespeicherte 2FA-Secrets gehören zur alten Datenbank.
+    rmSync(join(workspaceRoot, 'dist/.playwright/totp-secrets.json'), {
+      force: true,
     });
   }
   const baseURL = config.projects[0]?.use.baseURL ?? 'http://localhost:4200';

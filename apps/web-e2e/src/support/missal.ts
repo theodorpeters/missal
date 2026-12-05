@@ -1,3 +1,6 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { workspaceRoot } from '@nx/devkit';
 import { expect, type Page } from '@playwright/test';
 import { Secret, TOTP } from 'otpauth';
 
@@ -104,4 +107,49 @@ export function totpCode(base32Secret: string): string {
     digits: 6,
     period: 30,
   }).generate();
+}
+
+/**
+ * TOTP-Secrets der Admins, die in diesem Lauf 2FA eingerichtet haben. Liegt in
+ * dist/ und wird von global-setup.ts zusammen mit der Datenbank zurückgesetzt.
+ */
+export const TOTP_SECRETS_FILE = join(
+  workspaceRoot,
+  'dist/.playwright/totp-secrets.json',
+);
+
+function readSecrets(): Record<string, { secret: string; code: string }> {
+  return existsSync(TOTP_SECRETS_FILE)
+    ? JSON.parse(readFileSync(TOTP_SECRETS_FILE, 'utf8'))
+    : {};
+}
+
+function saveSecret(email: string, secret: string, code: string): void {
+  mkdirSync(dirname(TOTP_SECRETS_FILE), { recursive: true });
+  writeFileSync(
+    TOTP_SECRETS_FILE,
+    JSON.stringify({ ...readSecrets(), [email]: { secret, code } }),
+  );
+}
+
+/**
+ * Meldet einen Admin an, egal ob 2FA schon eingerichtet ist (dann mit Code)
+ * oder nicht (dann wird sie eingerichtet). So hängen die Tests nicht von der
+ * Reihenfolge der Dateien ab.
+ */
+export async function signInAdmin(page: Page, email: string): Promise<void> {
+  await signInWithEmail(page, email, DEMO_PASSWORD);
+  await page.waitForURL(/\/(setup|login)\/two-factor/);
+  if (page.url().includes('/setup/two-factor')) {
+    const { secret, code } = await completeTwoFactorSetup(page, DEMO_PASSWORD);
+    saveSecret(email, secret, code);
+  } else {
+    const saved = readSecrets()[email];
+    if (!saved) throw new Error(`No TOTP secret saved for ${email}`);
+    const code = await freshTotpCode(saved.secret, saved.code);
+    await page.getByLabel('Code').fill(code);
+    await page.getByRole('button', { name: 'Bestätigen' }).click();
+    saveSecret(email, saved.secret, code);
+  }
+  await expect(page.getByTestId('school-name')).toBeVisible();
 }

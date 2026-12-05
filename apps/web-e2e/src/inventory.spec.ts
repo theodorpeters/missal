@@ -1,8 +1,8 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
-  completeTwoFactorSetup,
   DEMO_PASSWORD,
   demoEmail,
+  signInAdmin,
   signInWithEmail,
   unique,
 } from './support/missal';
@@ -19,12 +19,7 @@ test.describe.serial('Inventar: Schul-Admin pflegt Geräte', () => {
 
   test.beforeAll(async ({ browser }: { browser: Browser }) => {
     page = await browser.newPage({ locale: 'de-DE' });
-    await signInWithEmail(
-      page,
-      'admin@beispielschule-demo.test',
-      DEMO_PASSWORD,
-    );
-    await completeTwoFactorSetup(page, DEMO_PASSWORD);
+    await signInAdmin(page, 'admin@beispielschule-demo.test');
     await expect(page.getByTestId('school-name')).toHaveText(
       'Beispielschule (Demo)',
     );
