@@ -7,6 +7,7 @@ import { ContextModule } from '../core/context/context.module';
 import { DatabaseModule } from '../core/database/database.module';
 import { MailModule } from '../core/mail/mail.module';
 import { NotificationsModule } from '../core/notifications/notifications.module';
+import { StorageModule } from '../core/storage/storage.module';
 import { AccountsController } from '../modules/accounts/accounts.controller';
 import { HealthController } from '../modules/health/health.controller';
 import {
@@ -17,6 +18,8 @@ import {
 } from '../modules/inventory/inventory.controller';
 import { InventoryService } from '../modules/inventory/inventory.service';
 import { QrController } from '../modules/inventory/qr.controller';
+import { AgreementTemplatesController } from '../modules/loans/agreement-templates.controller';
+import { AgreementsService } from '../modules/loans/agreements.service';
 import { LoansController } from '../modules/loans/loans.controller';
 import { LoansService } from '../modules/loans/loans.service';
 import { LoanRemindersScheduler } from '../modules/loans/loan-reminders.scheduler';
@@ -43,6 +46,7 @@ import { SchoolController } from '../modules/school/school.controller';
     DatabaseModule,
     MailModule,
     NotificationsModule,
+    StorageModule,
     AuditModule,
     AuthModule,
     ContextModule,
@@ -63,6 +67,7 @@ import { SchoolController } from '../modules/school/school.controller';
     AccessoriesController,
     QrController,
     LoansController,
+    AgreementTemplatesController,
   ],
   providers: [
     UserAccountsService,
@@ -70,6 +75,7 @@ import { SchoolController } from '../modules/school/school.controller';
     DashboardService,
     InventoryService,
     LoansService,
+    AgreementsService,
     LoanRemindersService,
     LoanRemindersScheduler,
   ],

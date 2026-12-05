@@ -1,0 +1,263 @@
+/**
+ * Integrationstests Leihvertrag: Vorlage veröffentlichen, Vertrag beim Zuweisen,
+ * Unterschrift selbst, als Elternteil und vor Ort an der Ausgabe.
+ */
+import type { LoanDetail } from '@missal/domain';
+import { Client, createTestApp, type TestApp } from '../testing/test-app';
+
+const A = 'ziehenschule-demo.test';
+const B = 'beispielschule-demo.test';
+/** Kleines, gültiges PNG (16 × 8 Pixel). */
+const PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAAAAADVHSBLAAAAk0lEQVR4AQGIAHf/AAD/////AP////8A/////wAA/////wD/////AP////8A/wD///8A/////wD/////AP//AP//AP////8A/////wD///8A/wD/////AP////8A/////wAA/////wD/////AP////8AAP////8A/////wD/////AP8A////AP////8A/////wD//+MSZZvJ9RsjAAAAAElFTkSuQmCC';
+const TEMPLATE = {
+  title: 'Leihvertrag',
+  bodyMarkdown:
+    '# Leihvertrag\n\n{{school}} leiht {{name}} ({{class}}) ab {{startsOn}} {{dueOn}}:\n\n{{devices}}',
+};
+
+let t: TestApp;
+let admin: Client;
+let issuer: Client;
+let student: Client;
+let guardian: Client;
+
+beforeAll(async () => {
+  t = await createTestApp();
+  admin = new Client(t.app);
+  await admin.signInToSchool(`admin@${A}`);
+  await admin.enableTwoFactor();
+  issuer = new Client(t.app);
+  await issuer.signInToSchool(`ausgabe@${A}`);
+  student = new Client(t.app);
+  await student.signInToSchool(`schueler@${A}`);
+  guardian = new Client(t.app);
+  await guardian.signInToSchool(`eltern@${A}`);
+});
+afterAll(async () => {
+  await t?.close();
+});
+
+/** Antrag → genehmigt → Gerät zugewiesen. */
+async function assigned(
+  by: Client,
+  body: Record<string, unknown>,
+): Promise<{
+  id: string;
+  body: LoanDetail & { agreement: NonNullable<LoanDetail['agreement']> };
+}> {
+  const created = await by.post('/api/school/loans', {
+    kind: 'long_term',
+    requestedDeviceType: 'tablet',
+    ...body,
+  });
+  expect(created.status).toBe(201);
+  const approved = await admin.post(
+    `/api/school/loans/${created.body.id}/approve`,
+    { version: created.body.version },
+  );
+  const devices = await issuer.get(
+    '/api/school/devices?status=available&pageSize=100',
+  );
+  const device = devices.body.items.find(
+    (d: { model: { type: string } }) => d.model.type === 'tablet',
+  );
+  const res = await issuer.post(`/api/school/loans/${created.body.id}/assign`, {
+    version: approved.body.version,
+    deviceIds: [device.id],
+  });
+  expect(res.status).toBe(200);
+  return { id: created.body.id, body: res.body };
+}
+
+describe('Vertragsvorlage', () => {
+  it('ohne Vorlage geht es wie bisher ohne Vertrag', async () => {
+    const { body } = await assigned(student, {});
+    expect(body.status).toBe('ready_for_pickup');
+    expect(body.agreement).toBeNull();
+  });
+
+  it('nur bekannte Platzhalter, nur mit Recht', async () => {
+    const bad = await admin.post('/api/school/agreement-templates', {
+      title: 'X',
+      bodyMarkdown: 'Hallo {{geburtstag}}',
+    });
+    expect(bad.body.fields).toEqual({
+      bodyMarkdown: 'agreements.validation.unknownPlaceholder',
+    });
+    expect((await issuer.get('/api/school/agreement-templates')).status).toBe(
+      403,
+    );
+  });
+
+  it('Speichern veröffentlicht eine neue Version', async () => {
+    await admin.post('/api/school/agreement-templates', {
+      ...TEMPLATE,
+      title: 'Entwurf',
+    });
+    const res = await admin.post('/api/school/agreement-templates', TEMPLATE);
+    expect(res.body).toMatchObject({ version: 2, title: 'Leihvertrag' });
+    const overview = await admin.get('/api/school/agreement-templates');
+    expect(overview.body.current.version).toBe(2);
+    expect(overview.body.versions[1]).toMatchObject({ version: 1 });
+    expect(overview.body.versions[1].retiredAt).not.toBeNull();
+  });
+
+  it('andere Schulen sehen die Vorlage nicht', async () => {
+    const adminB = new Client(t.app);
+    await adminB.signInToSchool(`admin@${B}`);
+    await adminB.enableTwoFactor();
+    const res = await adminB.get('/api/school/agreement-templates');
+    expect(res.body).toEqual({ current: null, versions: [] });
+  });
+});
+
+describe('Unterschrift: volljährig, selbst', () => {
+  let loan: {
+    id: string;
+    body: LoanDetail & { agreement: NonNullable<LoanDetail['agreement']> };
+  };
+
+  it('nach dem Zuweisen wartet die Ausleihe auf Unterschrift', async () => {
+    loan = await assigned(student, {});
+    const a = loan.body.agreement;
+    expect(loan.body.status).toBe('awaiting_signature');
+    expect(a.title).toBe('Leihvertrag');
+    expect(a.text).toContain('Sam Schüler (10a)');
+    expect(a.text).toContain('bis auf Weiteres');
+    expect(a.text).toMatch(/- \S+: .+, Seriennummer \S+/);
+    expect(a.signers).toEqual([
+      { role: 'borrower', name: null, signedAt: null, method: null },
+    ]);
+    expect(a.canSign).toBe(false);
+    expect(a.inPerson).toEqual([
+      expect.objectContaining({ role: 'borrower', name: 'Sam Schüler' }),
+    ]);
+    const own = await student.get(`/api/school/loans/${loan.id}`);
+    expect(own.body.agreement.canSign).toBe(true);
+    expect(own.body.agreement.inPerson).toEqual([]);
+  });
+
+  it('prüft Text und Bild', async () => {
+    const sha = loan.body.agreement.contentSha256;
+    const stale = await student.post(`/api/school/loans/${loan.id}/sign`, {
+      contentSha256: 'f'.repeat(64),
+      image: PNG,
+    });
+    expect(stale.body.code).toBe('STALE');
+    const broken = await student.post(`/api/school/loans/${loan.id}/sign`, {
+      contentSha256: sha,
+      image: 'data:image/png;base64,' + 'A'.repeat(400),
+    });
+    expect(broken.body.fields).toEqual({
+      image: 'agreements.validation.image',
+    });
+  });
+
+  it('nach der Unterschrift ist die Ausleihe abholbereit', async () => {
+    const res = await student.post(`/api/school/loans/${loan.id}/sign`, {
+      contentSha256: loan.body.agreement.contentSha256,
+      image: PNG,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ready_for_pickup');
+    expect(res.body.agreement).toMatchObject({
+      status: 'completed',
+      signers: [{ role: 'borrower', name: 'Sam Schüler', method: 'drawn' }],
+      canSign: false,
+    });
+    const actions = res.body.history.map((h: { action: string }) => h.action);
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        'loan.assign_device',
+        'agreement.sign',
+        'loan.signatures_complete',
+      ]),
+    );
+    const again = await student.post(`/api/school/loans/${loan.id}/sign`, {
+      contentSha256: loan.body.agreement.contentSha256,
+      image: PNG,
+    });
+    expect(again.body.code).toBe('CONFLICT');
+  });
+});
+
+describe('Unterschrift: minderjährig, mit Elternteil', () => {
+  let loan: {
+    id: string;
+    body: LoanDetail & { agreement: NonNullable<LoanDetail['agreement']> };
+  };
+  let childId: string;
+
+  beforeAll(async () => {
+    const members = (await admin.get('/api/school/members')).body as {
+      membershipId: string;
+      givenName: string;
+      familyName: string;
+    }[];
+    const child = members.find(
+      (m) => m.givenName === 'Max' && m.familyName === 'Muster',
+    );
+    if (!child) throw new Error('Max Muster fehlt');
+    childId = child.membershipId;
+    loan = await assigned(admin, { borrowerMembershipId: childId });
+  });
+
+  it('braucht Kind und Elternteil', () => {
+    expect(
+      loan.body.agreement.signers.map((s: { role: string }) => s.role),
+    ).toEqual(['borrower', 'guardian']);
+  });
+
+  it('Fremde sehen die Ausleihe nicht', async () => {
+    const res = await student.post(`/api/school/loans/${loan.id}/sign`, {
+      contentSha256: loan.body.agreement.contentSha256,
+      image: PNG,
+    });
+    expect(res.body.code).toBe('NOT_FOUND');
+  });
+
+  it('das Elternteil unterschreibt in der eigenen App', async () => {
+    const view = await guardian.get(`/api/school/loans/${loan.id}`);
+    expect(view.body.agreement.canSign).toBe(true);
+    const res = await guardian.post(`/api/school/loans/${loan.id}/sign`, {
+      contentSha256: view.body.agreement.contentSha256,
+      image: PNG,
+    });
+    expect(res.body.status).toBe('awaiting_signature');
+    expect(res.body.agreement.signers[1]).toMatchObject({
+      role: 'guardian',
+      name: 'Eva Muster',
+    });
+  });
+
+  it('das Kind unterschreibt vor Ort am Gerät der Ausgabe', async () => {
+    const view = await issuer.get(`/api/school/loans/${loan.id}`);
+    expect(view.body.agreement.inPerson).toEqual([
+      { membershipId: childId, name: 'Max Muster', role: 'borrower' },
+    ]);
+    const res = await issuer.post(`/api/school/loans/${loan.id}/sign`, {
+      contentSha256: view.body.agreement.contentSha256,
+      image: PNG,
+      signerMembershipId: childId,
+    });
+    expect(res.body.status).toBe('ready_for_pickup');
+    expect(res.body.agreement.status).toBe('completed');
+  });
+});
+
+describe('Stornieren', () => {
+  it('macht den offenen Vertrag ungültig und gibt das Gerät frei', async () => {
+    const loan = await assigned(student, {});
+    const res = await admin.post(`/api/school/loans/${loan.id}/cancel`, {
+      version: loan.body.version,
+      reason: 'Doch nicht nötig',
+    });
+    expect(res.body.status).toBe('cancelled');
+    expect(res.body.agreement).toBeNull();
+    const device = await issuer.get(
+      `/api/school/devices/${loan.body.devices[0].id}`,
+    );
+    expect(device.body.status).toBe('available');
+  });
+});

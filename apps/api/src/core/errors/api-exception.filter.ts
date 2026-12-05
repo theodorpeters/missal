@@ -97,7 +97,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const fields: Record<string, string> = {};
     for (const issue of error.issues) {
       const key = issue.path.join('.') || '_';
-      fields[key] ??= issue.message.startsWith('validation.')
+      // Eigene Texte sind i18n-Schlüssel wie „validation.required“ oder
+      // „loans.validation.dueBeforeStart“; alles andere wird allgemein.
+      fields[key] ??= /^([a-z]+\.)?validation\.[A-Za-z.]+$/.test(issue.message)
         ? issue.message
         : 'validation.invalid';
     }

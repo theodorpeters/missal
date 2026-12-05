@@ -449,6 +449,9 @@ export const en: Translations = {
       loan_return: 'Taken back',
       loan_close: 'Closed',
       loan_cancel: 'Cancelled',
+      loan_assign_device: 'Device assigned, waiting for signatures',
+      agreement_sign: 'Signature',
+      loan_signatures_complete: 'All signatures collected',
       loan_mark_overdue: 'Became overdue',
     },
     validation: {
@@ -528,6 +531,16 @@ export const en: Translations = {
     code: 'Please enter the 6 digits.',
     date: 'Please enter a valid date (DD.MM.YYYY).',
     warrantyBeforePurchase: 'The warranty cannot end before the purchase.',
+  },
+  agreements: {
+    deviceLine:
+      '- {{inventoryNumber}}: {{device}}, serial number {{serialNumber}}',
+    openEnd: 'until further notice',
+    validation: {
+      unknownPlaceholder:
+        'The template contains an unknown placeholder. Only the placeholders from the list are allowed.',
+      image: 'The signature could not be read. Please try again.',
+    },
   },
   mail: {
     footer: 'This email was sent automatically by Missal.',

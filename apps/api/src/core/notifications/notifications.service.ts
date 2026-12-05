@@ -9,6 +9,7 @@ import {
   type Transaction,
 } from '@missal/db';
 import {
+  formatDate,
   isNotificationType,
   isPlaceholderEmail,
   type NotificationType,
@@ -250,10 +251,4 @@ export class NotificationsService {
       .set(fields)
       .where(eq(notificationDeliveries.id, id));
   }
-}
-
-/** JJJJ-MM-TT → TT.MM.JJJJ */
-export function formatDate(isoDate: string): string {
-  const [y, m, d] = isoDate.split('-');
-  return `${d}.${m}.${y}`;
 }
