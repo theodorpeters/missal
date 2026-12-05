@@ -291,7 +291,7 @@ export async function seed(
       email: 'plattform@missal.test',
       isPlatformAdmin: true,
     });
-    await seedSchool(db, passwordHash, {
+    const ziehen = await seedSchool(db, passwordHash, {
       name: 'Ziehenschule (Demo)',
       slug: DEMO_SCHOOL_SLUG,
       city: 'Frankfurt am Main',
@@ -299,7 +299,7 @@ export async function seed(
       studentsPerClass: 6,
       devices: 36,
     });
-    await seedSchool(db, passwordHash, {
+    const beispiel = await seedSchool(db, passwordHash, {
       name: 'Beispielschule (Demo)',
       slug: OTHER_SCHOOL_SLUG,
       city: 'Offenbach am Main',
@@ -307,6 +307,16 @@ export async function seed(
       studentsPerClass: 2,
       devices: 8,
     });
+
+    // Eine Person an zwei Schulen mit unterschiedlichen Rollen: zum Ausprobieren
+    // von „Schule wechseln“ und für den E2E-Test dazu.
+    const commuter = await createPerson(db, passwordHash, {
+      givenName: 'Sam',
+      familyName: 'Springer',
+      email: 'springer@missal.test',
+    });
+    await addMember(db, ziehen.schoolId, commuter, ['teacher']);
+    await addMember(db, beispiel.schoolId, commuter, ['device_issuer']);
   } finally {
     await pool.end();
   }

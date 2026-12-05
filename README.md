@@ -25,15 +25,16 @@ Dann <http://localhost:4200> öffnen. E-Mails (Einladungen, Anmeldelinks) landen
 
 Alle Konten haben das Passwort **`Missal-Demo-2026!`**. Die Daten sind erfunden.
 
-| Rolle                         | Anmeldung                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| Schul-Admin                   | `admin@ziehenschule-demo.test` (richtet beim ersten Login 2FA ein)        |
-| Geräteausgabe und Lehrkraft   | `ausgabe@ziehenschule-demo.test`                                          |
-| Lehrkraft (Klassenleitung 7b) | `lehrkraft@ziehenschule-demo.test`                                        |
-| Schüler/in                    | `schueler@ziehenschule-demo.test`                                         |
-| Schüler/in ohne E-Mail        | Tab „Benutzername“: Schulkürzel `ziehenschule-demo`, Benutzername `max.m` |
-| Erziehungsberechtigte         | `eltern@ziehenschule-demo.test`                                           |
-| Plattform-Admin               | `plattform@missal.test` (richtet beim ersten Login 2FA ein)               |
+| Rolle                                       | Anmeldung                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------- |
+| Schul-Admin                                 | `admin@ziehenschule-demo.test` (richtet beim ersten Login 2FA ein)        |
+| Geräteausgabe und Lehrkraft                 | `ausgabe@ziehenschule-demo.test`                                          |
+| Lehrkraft (Klassenleitung 7b)               | `lehrkraft@ziehenschule-demo.test`                                        |
+| Schüler/in                                  | `schueler@ziehenschule-demo.test`                                         |
+| Schüler/in ohne E-Mail                      | Tab „Benutzername“: Schulkürzel `ziehenschule-demo`, Benutzername `max.m` |
+| Erziehungsberechtigte                       | `eltern@ziehenschule-demo.test`                                           |
+| Lehrkraft und Geräteausgabe an zwei Schulen | `springer@missal.test` (zeigt „Schule wechseln“)                          |
+| Plattform-Admin                             | `plattform@missal.test` (richtet beim ersten Login 2FA ein)               |
 
 Eine zweite Schule (`beispielschule-demo`) hat dieselben Konten mit `@beispielschule-demo.test`. Damit lässt sich prüfen, dass Schulen nichts voneinander sehen. Für 2FA eignet sich jede Authenticator-App (Aegis, FreeOTP, die App des Smartphones).
 

@@ -257,6 +257,18 @@ describe('Einladungen', () => {
         .map((m: { schoolName: string }) => m.schoolName)
         .sort(),
     ).toEqual(['Beispielschule (Demo)', 'Ziehenschule (Demo)']);
+
+    // Wechsel zwischen den Schulen: Der Header entscheidet, Rollen gelten je Schule.
+    for (const m of me.body.memberships as {
+      schoolId: string;
+      schoolName: string;
+    }[]) {
+      lena.schoolId = m.schoolId;
+      const ctx = await lena.get('/api/school/context');
+      expect(ctx.status).toBe(200);
+      expect(ctx.body.school.name).toBe(m.schoolName);
+      expect(ctx.body.roles).toEqual(['teacher']);
+    }
   });
 
   it('lässt zurückgezogene Einladungen nicht mehr zu', async () => {
