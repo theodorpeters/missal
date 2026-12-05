@@ -61,8 +61,7 @@
           @for (p of pending(); track p.id) {
           <li>
             <span
-              >{{ p.email ?? '–' }} · @for (r of p.roles; track r; let last =
-              $last) { {{ t('roles.' + r) }}{{ last ? '' : ', ' }} } · {{
+              >{{ p.email ?? '–' }} · {{ p.roles | missalRoles }} · {{
               t('people.expires', { date: p.expiresAt | missalDate }) }}</span
             >
             <button mat-button type="button" (click)="revoke(p.id)">
@@ -185,10 +184,7 @@
       </ng-container>
       <ng-container matColumnDef="roles">
         <th mat-header-cell *matHeaderCellDef>{{ t('people.inviteRoles') }}</th>
-        <td mat-cell *matCellDef="let m">
-          @for (r of m.roles; track r; let last = $last) { {{ t('roles.' + r)
-          }}{{ last ? '' : ', ' }} }
-        </td>
+        <td mat-cell *matCellDef="let m">{{ m.roles | missalRoles }}</td>
       </ng-container>
       <ng-container matColumnDef="classes">
         <th mat-header-cell *matHeaderCellDef>{{ t('people.classColumn') }}</th>

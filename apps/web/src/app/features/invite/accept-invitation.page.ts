@@ -23,11 +23,13 @@ import {
   errorKey,
   zodValidator,
 } from '../../shared/zod-validator';
+import { MissalRolesPipe } from '../../shared/roles.pipe';
 
 /** Einladung annehmen: mit neuem Konto oder mit dem bestehenden. */
 @Component({
   selector: 'missal-accept-invitation-page',
   imports: [
+    MissalRolesPipe,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
@@ -49,9 +51,7 @@ import {
           <p>{{ t('invite.intro', { school: p.schoolName }) }}</p>
           <p>
             {{ t('invite.rolesLabel') }}:
-            @for (r of p.roles; track r; let last = $last) {
-              {{ t('roles.' + r) }}{{ last ? '' : ', ' }}
-            }
+            {{ p.roles | missalRoles }}
           </p>
           @if (error()) {
             <p class="error" role="alert">{{ t(error()!) }}</p>

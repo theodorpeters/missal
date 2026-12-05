@@ -34,6 +34,7 @@ import {
   zodValidator,
 } from '../../shared/zod-validator';
 import { MissalDatePipe } from '../../shared/date.pipe';
+import { MissalRolesPipe } from '../../shared/roles.pipe';
 
 interface Member {
   membershipId: string;
@@ -56,6 +57,7 @@ interface PendingInvitation {
 @Component({
   selector: 'missal-people-page',
   imports: [
+    MissalRolesPipe,
     MissalDatePipe,
     ReactiveFormsModule,
     MatButtonModule,

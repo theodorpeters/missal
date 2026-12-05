@@ -106,7 +106,11 @@ import { SessionStore } from '../../core/session.store';
     .next li {
       display: flex;
       gap: 8px;
-      align-items: center;
+      align-items: flex-start;
+    }
+    .next li mat-icon {
+      /* Sonst drückt ein umbrechender Text das Symbol zusammen (Smartphone). */
+      flex: none;
     }
     .error {
       color: var(--mat-sys-error);

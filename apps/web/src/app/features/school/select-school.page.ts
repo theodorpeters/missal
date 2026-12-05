@@ -5,11 +5,13 @@ import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { SessionStore } from '../../core/session.store';
 import { AuthCardComponent } from '../../shared/auth-card.component';
+import { MissalRolesPipe } from '../../shared/roles.pipe';
 
 /** Auswahl der Schule bei Mitgliedschaft in mehreren Schulen. */
 @Component({
   selector: 'missal-select-school-page',
   imports: [
+    MissalRolesPipe,
     MatListModule,
     MatButtonModule,
     TranslocoDirective,
@@ -31,11 +33,7 @@ import { AuthCardComponent } from '../../shared/auth-card.component';
             @for (m of memberships; track m.schoolId) {
               <button mat-list-item type="button" (click)="choose(m.schoolId)">
                 <span matListItemTitle>{{ m.schoolName }}</span>
-                <span matListItemLine>
-                  @for (r of m.roles; track r; let last = $last) {
-                    {{ t('roles.' + r) }}{{ last ? '' : ', ' }}
-                  }
-                </span>
+                <span matListItemLine>{{ m.roles | missalRoles }}</span>
               </button>
             }
           </mat-action-list>
