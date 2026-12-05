@@ -8,6 +8,12 @@ import {
 
 const SCHOOL = 'beispielschule-demo.test';
 
+function inTwoWeeks(): string {
+  const d = new Date(Date.now() + 14 * 86_400_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
 /**
  * Ausleihe einmal komplett im Browser: Schüler beantragt, Schul-Admin genehmigt,
  * Geräteausgabe weist zu, gibt aus und nimmt zurück. Beispielschule, damit die
@@ -30,6 +36,10 @@ test.describe.serial('Ausleihe im Browser', () => {
     await page.getByRole('link', { name: 'Ausleihe beantragen' }).click();
     await page.getByRole('combobox', { name: 'Welche Art Gerät?' }).click();
     await page.getByRole('option', { name: 'Tablet' }).click();
+    // Kurzfristig: läuft ohne Vertrag, auch wenn agreements.spec.ts in dieser
+    // Schule eine Vertragsvorlage veröffentlicht.
+    await page.getByRole('radio', { name: 'Kurzfristig' }).check();
+    await page.getByLabel('Rückgabe bis').fill(inTwoWeeks());
     await page.getByLabel('Wofür? (optional)').fill(`Projektwoche ${id}`);
     await page.getByRole('button', { name: 'Antrag stellen' }).click();
 
