@@ -368,6 +368,7 @@ export class InventoryService {
       const filters: (SQL | undefined)[] = [
         query.modelId ? eq(devices.modelId, query.modelId) : undefined,
         query.locationId ? eq(devices.locationId, query.locationId) : undefined,
+        query.setId ? eq(devices.deviceSetId, query.setId) : undefined,
       ];
       if (query.q) {
         const term = likeTerm(query.q);
@@ -406,17 +407,21 @@ export class InventoryService {
           device: devices,
           model: deviceModels,
           location: { id: locations.id, name: locations.name },
+          set: { id: deviceSets.id, name: deviceSets.name },
         })
         .from(devices)
         .innerJoin(deviceModels, eq(deviceModels.id, devices.modelId))
         .leftJoin(locations, eq(locations.id, devices.locationId))
+        .leftJoin(deviceSets, eq(deviceSets.id, devices.deviceSetId))
         .where(where)
         .orderBy(asc(devices.inventoryNumber))
         .limit(query.pageSize)
         .offset((query.page - 1) * query.pageSize);
 
       return {
-        items: rows.map((r) => this.toListItem(r.device, r.model, r.location)),
+        items: rows.map((r) =>
+          this.toListItem(r.device, r.model, r.location, r.set),
+        ),
         total: totalRow?.n ?? 0,
         page: query.page,
         pageSize: query.pageSize,
@@ -425,10 +430,11 @@ export class InventoryService {
     });
   }
 
-  private toListItem(
+  toListItem(
     d: DeviceRow,
     m: typeof deviceModels.$inferSelect,
     l: { id: string | null; name: string | null } | null,
+    set: { id: string | null; name: string | null } | null = null,
   ): DeviceListItem {
     return {
       id: d.id,
@@ -443,6 +449,7 @@ export class InventoryService {
         type: m.type,
       },
       location: l?.id && l.name ? { id: l.id, name: l.name } : null,
+      set: set?.id && set.name ? { id: set.id, name: set.name } : null,
       warrantyUntil: d.warrantyUntil,
     };
   }
@@ -462,10 +469,12 @@ export class InventoryService {
         device: devices,
         model: deviceModels,
         location: { id: locations.id, name: locations.name },
+        set: { id: deviceSets.id, name: deviceSets.name },
       })
       .from(devices)
       .innerJoin(deviceModels, eq(deviceModels.id, devices.modelId))
       .leftJoin(locations, eq(locations.id, devices.locationId))
+      .leftJoin(deviceSets, eq(deviceSets.id, devices.deviceSetId))
       .where(eq(devices.id, id));
     if (!row) throw new ApiException('NOT_FOUND');
     const d = row.device;
@@ -500,7 +509,7 @@ export class InventoryService {
         );
 
     return {
-      ...this.toListItem(d, row.model, row.location),
+      ...this.toListItem(d, row.model, row.location, row.set),
       qrToken: d.qrToken,
       qrUrl: qrUrl(this.env.WEB_ORIGIN, d.qrToken),
       purchasedOn: d.purchasedOn,
