@@ -96,6 +96,12 @@ export class Client {
       await this.send(request(this.app.getHttpServer()).patch(path).send(body)),
     );
   }
+  async put(path: string, body: object = {}) {
+    return this.remember(
+      await this.send(request(this.app.getHttpServer()).put(path).send(body)),
+    );
+  }
+
   async delete(path: string) {
     return this.remember(
       await this.send(request(this.app.getHttpServer()).delete(path)),

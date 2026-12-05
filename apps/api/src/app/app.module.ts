@@ -9,6 +9,14 @@ import { MailModule } from '../core/mail/mail.module';
 import { AccountsController } from '../modules/accounts/accounts.controller';
 import { HealthController } from '../modules/health/health.controller';
 import {
+  AccessoriesController,
+  DeviceModelsController,
+  DevicesController,
+  LocationsController,
+} from '../modules/inventory/inventory.controller';
+import { InventoryService } from '../modules/inventory/inventory.service';
+import { QrController } from '../modules/inventory/qr.controller';
+import {
   PublicInvitationsController,
   SchoolInvitationsController,
 } from '../modules/invitations/invitations.controller';
@@ -21,8 +29,8 @@ import { MembersController } from '../modules/school/members.controller';
 import { SchoolController } from '../modules/school/school.controller';
 
 /**
- * Phase 0: Fundament. Fachmodule (Inventar, Ausleihe, Termine, Tickets …) kommen
- * in Phase 1 jeweils als eigenes Modul unter src/modules/.
+ * Fachmodule liegen unter src/modules/. Phase 1: Inventar ist da, Ausleihe,
+ * Termine und Tickets folgen.
  */
 @Module({
   imports: [
@@ -43,7 +51,17 @@ import { SchoolController } from '../modules/school/school.controller';
     PublicInvitationsController,
     AccountsController,
     PlatformController,
+    LocationsController,
+    DeviceModelsController,
+    DevicesController,
+    AccessoriesController,
+    QrController,
   ],
-  providers: [UserAccountsService, InvitationsService, DashboardService],
+  providers: [
+    UserAccountsService,
+    InvitationsService,
+    DashboardService,
+    InventoryService,
+  ],
 })
 export class AppModule {}
