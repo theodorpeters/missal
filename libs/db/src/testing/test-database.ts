@@ -11,12 +11,31 @@ import { runMigrations } from '../scripts/migrate';
 import { seed } from '../scripts/seed';
 import { setupRoles } from '../scripts/setup-roles';
 
-const ROLE_PASSWORDS = {
-  missal_owner: 'missal_owner_test',
-  missal_app: 'missal_app_test',
-  missal_auth: 'missal_auth_test',
-  missal_platform: 'missal_platform_test',
+/**
+ * Rollen gibt es in Postgres nur einmal pro Server, nicht pro Datenbank. Würden
+ * die Tests eigene Passwörter setzen, käme die laufende Dev-API danach nicht mehr
+ * an die Datenbank. Deshalb übernehmen wir die Passwörter aus der Umgebung
+ * (.env lädt Nx automatisch) und fallen sonst auf die Werte aus .env.example zurück.
+ */
+const ROLE_ENV = {
+  missal_owner: 'DATABASE_OWNER_URL',
+  missal_app: 'DATABASE_APP_URL',
+  missal_auth: 'DATABASE_AUTH_URL',
+  missal_platform: 'DATABASE_PLATFORM_URL',
 } as const;
+
+type RoleName = keyof typeof ROLE_ENV;
+
+function rolePassword(role: RoleName): string {
+  const url = process.env[ROLE_ENV[role]];
+  if (url) {
+    const parsed = new URL(url);
+    if (parsed.username === role && parsed.password) {
+      return decodeURIComponent(parsed.password);
+    }
+  }
+  return `${role}_dev`;
+}
 
 function withCredentials(
   base: URL,
@@ -49,25 +68,25 @@ export async function createTestDatabase(
     DATABASE_OWNER_URL: withCredentials(
       base,
       'missal_owner',
-      ROLE_PASSWORDS.missal_owner,
+      rolePassword('missal_owner'),
       database,
     ),
     DATABASE_APP_URL: withCredentials(
       base,
       'missal_app',
-      ROLE_PASSWORDS.missal_app,
+      rolePassword('missal_app'),
       database,
     ),
     DATABASE_AUTH_URL: withCredentials(
       base,
       'missal_auth',
-      ROLE_PASSWORDS.missal_auth,
+      rolePassword('missal_auth'),
       database,
     ),
     DATABASE_PLATFORM_URL: withCredentials(
       base,
       'missal_platform',
-      ROLE_PASSWORDS.missal_platform,
+      rolePassword('missal_platform'),
       database,
     ),
   };
