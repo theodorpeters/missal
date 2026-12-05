@@ -107,6 +107,7 @@ sequenceDiagram
 ## Gerätesätze
 
 - Klassensätze, Koffer und Ladewagen (`device_sets`) fassen Geräte zusammen; ein Gerät gehört zu höchstens einem Satz (`devices.device_set_id`). Sehen darf sie, wer Geräte der ganzen Schule sieht, ändern nur `device.manage` (Schul-Admin).
+- **Als Einheit ausleihen:** Beim Zuweisen wählt die Geräteausgabe einen Satz; alle gerade verfügbaren Geräte daraus kommen in die Ausleihe (höchstens 100). Die Ausleihe zeigt bei jedem Gerät, aus welchem Satz es stammt. Es gibt bewusst keine eigene Satz-Ausleihe: Zurückgegeben und geprüft wird weiter Gerät für Gerät.
 - Auflösen eines Satzes lässt die Geräte im Inventar. Hinzufügen und Herausnehmen steht im Verlauf des Geräts (`device.set_add`, `device.set_remove`).
 
 ## Leihvertrag und Unterschrift
