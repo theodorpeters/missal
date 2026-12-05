@@ -133,6 +133,20 @@ type Confirm = ManualDeviceEvent | 'renewQr' | null;
               >
             </mat-card-header>
             <mat-card-content>
+              @if (d.currentLoan; as loan) {
+                <p class="loan" data-testid="current-loan">
+                  <a [routerLink]="['/loans', loan.id]">{{
+                    t('devices.detail.currentLoan', { name: loan.borrower })
+                  }}</a>
+                  @if (loan.dueOn) {
+                    {{
+                      t('devices.detail.dueOn', {
+                        date: loan.dueOn | missalDate,
+                      })
+                    }}
+                  }
+                </p>
+              }
               @if (d.events.length) {
                 <div class="buttons">
                   @for (e of d.events; track e) {
