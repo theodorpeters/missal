@@ -1,6 +1,11 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -23,7 +28,12 @@ import { toUiError } from '../../core/api-error';
 import { CanDirective } from '../../core/can.directive';
 import { SessionStore } from '../../core/session.store';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
-import { applyServerErrors, errorKey, zodValidator } from '../../shared/zod-validator';
+import {
+  applyServerErrors,
+  errorKey,
+  zodValidator,
+} from '../../shared/zod-validator';
+import { MissalDatePipe } from '../../shared/date.pipe';
 
 interface Member {
   membershipId: string;
@@ -46,7 +56,7 @@ interface PendingInvitation {
 @Component({
   selector: 'missal-people-page',
   imports: [
-    DatePipe,
+    MissalDatePipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -74,7 +84,9 @@ export class PeoplePage implements OnInit {
   protected readonly members = signal<Member[]>([]);
   protected readonly pending = signal<PendingInvitation[]>([]);
   protected readonly createdInvitation = signal<CreatedInvitation | null>(null);
-  protected readonly createdAccount = signal<CreatedAccountWithoutEmail | null>(null);
+  protected readonly createdAccount = signal<CreatedAccountWithoutEmail | null>(
+    null,
+  );
   protected readonly inviteError = signal<string | null>(null);
   protected readonly accountError = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -98,10 +110,16 @@ export class PeoplePage implements OnInit {
 
   private async load(): Promise<void> {
     if (this.session.can('user.view')) {
-      this.members.set(await firstValueFrom(this.http.get<Member[]>('/api/school/members')));
+      this.members.set(
+        await firstValueFrom(this.http.get<Member[]>('/api/school/members')),
+      );
     }
     if (this.session.can('user.invite', 'school')) {
-      this.pending.set(await firstValueFrom(this.http.get<PendingInvitation[]>('/api/school/invitations')));
+      this.pending.set(
+        await firstValueFrom(
+          this.http.get<PendingInvitation[]>('/api/school/invitations'),
+        ),
+      );
     }
   }
 
@@ -112,7 +130,10 @@ export class PeoplePage implements OnInit {
     const { email, roles } = this.inviteForm.getRawValue();
     try {
       const created = await firstValueFrom(
-        this.http.post<CreatedInvitation>('/api/school/invitations', { email: email || undefined, roles }),
+        this.http.post<CreatedInvitation>('/api/school/invitations', {
+          email: email || undefined,
+          roles,
+        }),
       );
       this.createdInvitation.set(created);
       this.inviteForm.reset({ email: '', roles: ['teacher'] });
@@ -137,15 +158,26 @@ export class PeoplePage implements OnInit {
     this.accountError.set(null);
     try {
       const created = await firstValueFrom(
-        this.http.post<CreatedAccountWithoutEmail>('/api/school/accounts/without-email', this.accountForm.getRawValue()),
+        this.http.post<CreatedAccountWithoutEmail>(
+          '/api/school/accounts/without-email',
+          this.accountForm.getRawValue(),
+        ),
       );
       this.createdAccount.set(created);
-      this.accountForm.reset({ givenName: '', familyName: '', username: '', requiresGuardianConsent: true });
+      this.accountForm.reset({
+        givenName: '',
+        familyName: '',
+        username: '',
+        requiresGuardianConsent: true,
+      });
       await this.load();
     } catch (e) {
       const err = toUiError(e);
       applyServerErrors(this.accountForm, err.fields);
-      if (err.code === 'USERNAME_TAKEN') applyServerErrors(this.accountForm, { username: 'errors.USERNAME_TAKEN' });
+      if (err.code === 'USERNAME_TAKEN')
+        applyServerErrors(this.accountForm, {
+          username: 'errors.USERNAME_TAKEN',
+        });
       this.accountError.set(err.messageKey);
     } finally {
       this.busy.set(false);

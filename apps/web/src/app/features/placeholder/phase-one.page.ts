@@ -9,7 +9,11 @@ import { EmptyStateComponent } from '../../shared/empty-state.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <missal-empty-state icon="construction" [title]="t('empty.phaseOneTitle')" [text]="t('empty.phaseOneText')" />
+      <missal-empty-state
+        icon="construction"
+        [title]="t('empty.phaseOneTitle')"
+        [text]="t('empty.phaseOneText')"
+      />
     </ng-container>
   `,
 })

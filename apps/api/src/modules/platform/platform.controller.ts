@@ -16,6 +16,7 @@ import { ApiException } from '../../core/errors/api-exception';
 import { MailService } from '../../core/mail/mail.service';
 import { ZodPipe } from '../../core/validation/zod.pipe';
 import { hashToken } from '../invitations/invitations.service';
+import { formatDate } from '@missal/i18n';
 
 /**
  * Plattform-Admin: Schulen anlegen und den ersten Schul-Admin einladen.
@@ -88,9 +89,7 @@ export class PlatformController {
       {
         url,
         school: school.name,
-        expires: expiresAt.toLocaleDateString('de-DE', {
-          timeZone: 'Europe/Berlin',
-        }),
+        expires: formatDate(expiresAt),
       },
       current?.user.locale ?? 'de',
     );

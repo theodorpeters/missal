@@ -29,6 +29,7 @@ import { AUTH_DB } from '../../core/database/tokens';
 import { ApiException } from '../../core/errors/api-exception';
 import { MailService } from '../../core/mail/mail.service';
 import { assertClassScope } from '../school/class-scope';
+import { formatDate } from '@missal/i18n';
 
 export const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex');
@@ -131,9 +132,7 @@ export class InvitationsService {
         {
           url,
           school: ctx.school.name,
-          expires: expiresAt.toLocaleDateString('de-DE', {
-            timeZone: 'Europe/Berlin',
-          }),
+          expires: formatDate(expiresAt),
         },
         ctx.user.locale,
       );

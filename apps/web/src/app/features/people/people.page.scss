@@ -1,19 +1,71 @@
-h1 { font: var(--mat-sys-headline-medium); margin: 0 0 16px; }
-h2 { font: var(--mat-sys-title-large); margin: 24px 0 8px; }
-mat-card h2 { margin: 0; }
-h3 { font: var(--mat-sys-title-medium); }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-.form { display: grid; gap: 8px; }
-.muted { color: var(--mat-sys-on-surface-variant); }
-.error { color: var(--mat-sys-error); }
-.result { display: grid; gap: 8px; margin-top: 12px; }
-.link { word-break: break-all; }
-.pending { list-style: none; padding: 0; display: grid; gap: 4px; }
-.pending li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.login-card { margin-top: 16px; padding: 16px; border: 2px dashed var(--mat-sys-outline); border-radius: 12px; }
-.login-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
-.login-card dd { margin: 0; }
-.table-wrap { overflow-x: auto; }
+h1 {
+  font: var(--mat-sys-headline-medium);
+  margin: 0 0 16px;
+}
+h2 {
+  font: var(--mat-sys-title-large);
+  margin: 24px 0 8px;
+}
+mat-card h2 {
+  margin: 0;
+}
+h3 {
+  font: var(--mat-sys-title-medium);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.form {
+  display: grid;
+  gap: 8px;
+}
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+.error {
+  color: var(--mat-sys-error);
+}
+.result {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.link {
+  word-break: break-all;
+}
+.pending {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.pending li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.login-card {
+  margin-top: 16px;
+  padding: 16px;
+  border: 2px dashed var(--mat-sys-outline);
+  border-radius: 12px;
+}
+.login-card dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+}
+.login-card dd {
+  margin: 0;
+}
+.table-wrap {
+  overflow-x: auto;
+}
 @media print {
-  .no-print { display: none; }
+  .no-print {
+    display: none;
+  }
 }

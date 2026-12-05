@@ -16,14 +16,26 @@ import { SessionStore } from '../../core/session.store';
       @if (session.me(); as me) {
         <mat-card appearance="outlined">
           <mat-card-content class="content">
-            <p><strong>{{ me.user.givenName }} {{ me.user.familyName }}</strong></p>
+            <p>
+              <strong>{{ me.user.givenName }} {{ me.user.familyName }}</strong>
+            </p>
             <p>{{ me.user.email ?? me.user.username }}</p>
-            <p>{{ me.user.twoFactorEnabled ? t('account.twoFactorOn') : t('account.twoFactorOff') }}</p>
+            <p>
+              {{
+                me.user.twoFactorEnabled
+                  ? t('account.twoFactorOn')
+                  : t('account.twoFactorOff')
+              }}
+            </p>
             <div class="actions">
               @if (!me.user.twoFactorEnabled) {
-                <a mat-stroked-button routerLink="/setup/two-factor">{{ t('account.setupTwoFactor') }}</a>
+                <a mat-stroked-button routerLink="/setup/two-factor">{{
+                  t('account.setupTwoFactor')
+                }}</a>
               }
-              <a mat-stroked-button routerLink="/password">{{ t('account.changePassword') }}</a>
+              <a mat-stroked-button routerLink="/password">{{
+                t('account.changePassword')
+              }}</a>
             </div>
           </mat-card-content>
         </mat-card>
@@ -31,9 +43,19 @@ import { SessionStore } from '../../core/session.store';
     </ng-container>
   `,
   styles: `
-    h1 { font: var(--mat-sys-headline-medium); margin: 0 0 16px; }
-    .content p { margin: 4px 0; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    h1 {
+      font: var(--mat-sys-headline-medium);
+      margin: 0 0 16px;
+    }
+    .content p {
+      margin: 4px 0;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
   `,
 })
 export class AccountPage {
