@@ -15,10 +15,28 @@ import { MatIconModule } from '@angular/material/icon';
     </div>
   `,
   styles: `
-    .empty { display: grid; justify-items: center; gap: 8px; padding: 48px 16px; text-align: center; }
-    mat-icon { font-size: 48px; width: 48px; height: 48px; color: var(--mat-sys-primary); }
-    h2 { margin: 0; font: var(--mat-sys-title-large); }
-    p { margin: 0; max-width: 40ch; color: var(--mat-sys-on-surface-variant); }
+    .empty {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      padding: 48px 16px;
+      text-align: center;
+    }
+    mat-icon {
+      font-size: 48px;
+      width: 48px;
+      height: 48px;
+      color: var(--mat-sys-primary);
+    }
+    h2 {
+      margin: 0;
+      font: var(--mat-sys-title-large);
+    }
+    p {
+      margin: 0;
+      max-width: 40ch;
+      color: var(--mat-sys-on-surface-variant);
+    }
   `,
 })
 export class EmptyStateComponent {

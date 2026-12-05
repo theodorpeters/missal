@@ -16,7 +16,7 @@
     "build": "nx run-many -t build",
     "e2e": "nx e2e web-e2e",
     "check": "nx run-many -t lint typecheck test build",
-    "format": "nx format:write",
+    "format": "nx format:write --all",
     "prepare": "husky"
   },
   "private": true,

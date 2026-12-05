@@ -7,6 +7,10 @@ import { of } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class InlineTranslocoLoader implements TranslocoLoader {
   getTranslation(lang: string) {
-    return of((isLanguage(lang) ? translations[lang] : translations.de) as unknown as Translation);
+    return of(
+      (isLanguage(lang)
+        ? translations[lang]
+        : translations.de) as unknown as Translation,
+    );
   }
 }

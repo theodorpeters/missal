@@ -1,4 +1,11 @@
-import { Directive, effect, inject, input, TemplateRef, ViewContainerRef } from '@angular/core';
+import {
+  Directive,
+  effect,
+  inject,
+  input,
+  TemplateRef,
+  ViewContainerRef,
+} from '@angular/core';
 import type { Permission, Scope } from '@missal/domain';
 import { SessionStore } from './session.store';
 

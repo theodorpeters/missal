@@ -28,17 +28,23 @@ export const schoolGuard: CanActivateFn = async () => {
   const router = inject(Router);
   const me = await session.loadMe();
   if (!session.selectedSchoolId()) {
-    if (me?.user.isPlatformAdmin && me.memberships.length === 0) return router.createUrlTree(['/platform']);
+    if (me?.user.isPlatformAdmin && me.memberships.length === 0)
+      return router.createUrlTree(['/platform']);
     return router.createUrlTree(['/select-school']);
   }
   if (!session.context()) await session.loadContext();
   return session.context() ? true : router.createUrlTree(['/select-school']);
 };
 
-export function permissionGuard(permission: Permission, scope?: Scope): CanActivateFn {
+export function permissionGuard(
+  permission: Permission,
+  scope?: Scope,
+): CanActivateFn {
   return () => {
     const session = inject(SessionStore);
-    return session.can(permission, scope) ? true : inject(Router).createUrlTree(['/']);
+    return session.can(permission, scope)
+      ? true
+      : inject(Router).createUrlTree(['/']);
   };
 }
 

@@ -21,7 +21,10 @@ export class ThemeService {
   private initial(): boolean {
     const stored = readSetting('missal.theme');
     if (stored) return stored === 'dark';
-    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+    return (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-color-scheme: dark)').matches === true
+    );
   }
 
   private apply(dark: boolean): void {

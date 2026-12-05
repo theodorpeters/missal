@@ -13,7 +13,8 @@ import { workspaceRoot } from '@nx/devkit';
  */
 const isCI = !!process.env['CI'];
 const baseURL = process.env['BASE_URL'] ?? 'http://localhost:4200';
-const executablePath = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] || undefined;
+const executablePath =
+  process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] || undefined;
 
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './src' }),

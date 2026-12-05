@@ -29,7 +29,9 @@ export class SessionStore {
   readonly selectedSchoolId = signal<string | null>(readSetting(SCHOOL_KEY));
   private loaded = false;
 
-  readonly permissions = computed(() => deserializePermissions(this.context()?.permissions ?? {}));
+  readonly permissions = computed(() =>
+    deserializePermissions(this.context()?.permissions ?? {}),
+  );
   readonly isSignedIn = computed(() => this.me() !== null);
   readonly pendingDuty = computed<'password' | 'two-factor' | null>(() => {
     const me = this.me();
@@ -52,7 +54,11 @@ export class SessionStore {
       this.transloco.setActiveLang(me.user.locale);
       const selected = this.selectedSchoolId();
       if (!me.memberships.some((m) => m.schoolId === selected)) {
-        this.selectSchoolId(me.memberships.length === 1 ? (me.memberships[0]?.schoolId ?? null) : null);
+        this.selectSchoolId(
+          me.memberships.length === 1
+            ? (me.memberships[0]?.schoolId ?? null)
+            : null,
+        );
       }
     } catch {
       this.me.set(null);
@@ -67,7 +73,11 @@ export class SessionStore {
       return null;
     }
     try {
-      this.context.set(await firstValueFrom(this.http.get<SchoolContextResponse>('/api/school/context')));
+      this.context.set(
+        await firstValueFrom(
+          this.http.get<SchoolContextResponse>('/api/school/context'),
+        ),
+      );
     } catch {
       this.context.set(null);
     }

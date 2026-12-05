@@ -11,7 +11,8 @@ export interface UiError {
 
 export function toUiError(error: unknown): UiError {
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 0) return { messageKey: 'errors.NETWORK', code: 'NETWORK', fields: {} };
+    if (error.status === 0)
+      return { messageKey: 'errors.NETWORK', code: 'NETWORK', fields: {} };
     const body = error.error as Partial<ApiError> | null;
     const code = (body?.code ?? 'INTERNAL') as ErrorCode;
     return { messageKey: `errors.${code}`, code, fields: body?.fields ?? {} };
