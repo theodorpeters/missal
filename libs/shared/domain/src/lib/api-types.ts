@@ -253,6 +253,8 @@ export interface LoanDevice {
   inventoryNumber: string;
   model: string;
   type: DeviceType;
+  /** Gerätesatz, aus dem das Gerät stammt. */
+  set: { id: string; name: string } | null;
   /** Noch beim Ausleihenden (nicht zurückgegeben). */
   open: boolean;
 }

@@ -4,6 +4,7 @@ import {
   classEnrollments,
   classStaff,
   deviceModels,
+  deviceSets,
   devices,
   guardianLinks,
   handoverProtocols,
@@ -258,10 +259,13 @@ export class LoansService {
         manufacturer: deviceModels.manufacturer,
         name: deviceModels.name,
         type: deviceModels.type,
+        setId: deviceSets.id,
+        setName: deviceSets.name,
       })
       .from(loanItems)
       .innerJoin(devices, eq(devices.id, loanItems.deviceId))
       .innerJoin(deviceModels, eq(deviceModels.id, devices.modelId))
+      .leftJoin(deviceSets, eq(deviceSets.id, devices.deviceSetId))
       .where(
         inArray(
           loanItems.loanId,
@@ -285,6 +289,7 @@ export class LoansService {
           inventoryNumber: i.inventoryNumber,
           model: `${i.manufacturer} ${i.name}`,
           type: i.type,
+          set: i.setId && i.setName ? { id: i.setId, name: i.setName } : null,
           open: i.releasedAt === null,
         })),
       requestedDeviceType: r.requestedDeviceType,

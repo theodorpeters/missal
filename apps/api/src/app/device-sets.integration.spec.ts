@@ -145,3 +145,44 @@ describe('Gerätesätze', () => {
     expect(device.body.set).toBeNull();
   });
 });
+
+describe('Satz als Einheit ausleihen', () => {
+  it('alle verfügbaren Geräte eines Satzes in eine Ausleihe', async () => {
+    const sets = (await issuer.get('/api/school/device-sets'))
+      .body as DeviceSetListItem[];
+    const koffer = sets.find((s) => s.name === 'iPad-Koffer 1');
+    const detail = (await issuer.get(`/api/school/device-sets/${koffer?.id}`))
+      .body as DeviceSetDetail;
+    const available = detail.devices.filter((d) => d.status === 'available');
+    expect(available.length).toBeGreaterThan(1);
+
+    const created = await admin.post('/api/school/loans', {
+      kind: 'long_term',
+      requestedDeviceType: 'tablet',
+      reason: 'Klassensatz für die Projektwoche',
+    });
+    const approved = await admin.post(
+      `/api/school/loans/${created.body.id}/approve`,
+      { version: created.body.version },
+    );
+    const assigned = await issuer.post(
+      `/api/school/loans/${created.body.id}/assign`,
+      {
+        version: approved.body.version,
+        deviceIds: available.map((d) => d.id),
+      },
+    );
+    expect(assigned.status).toBe(200);
+    expect(assigned.body.devices).toHaveLength(available.length);
+    expect(
+      assigned.body.devices.every(
+        (d: { set: { name: string } | null }) =>
+          d.set?.name === 'iPad-Koffer 1',
+      ),
+    ).toBe(true);
+
+    const after = (await issuer.get(`/api/school/device-sets/${koffer?.id}`))
+      .body as DeviceSetDetail;
+    expect(after.availableCount).toBe(0);
+  });
+});

@@ -109,7 +109,8 @@ export const assignLoanSchema = z.object({
   deviceIds: z
     .array(z.uuid())
     .min(1, 'validation.required')
-    .max(40, 'validation.tooLong')
+    // Ein ganzer Klassensatz soll in eine Ausleihe passen.
+    .max(100, 'validation.tooLong')
     .refine((ids) => new Set(ids).size === ids.length, 'validation.invalid'),
 });
 
