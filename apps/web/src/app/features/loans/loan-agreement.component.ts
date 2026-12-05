@@ -13,9 +13,10 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import type { LoanAgreementInfo, LoanDetail } from '@missal/domain';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { toUiError } from '../../core/api-error';
 import { MissalDatePipe } from '../../shared/date.pipe';
+import { downloadText } from '../../shared/download';
 import { SignaturePadComponent } from '../../shared/signature-pad.component';
 
 type InPerson = LoanAgreementInfo['inPerson'][number];
@@ -54,7 +55,9 @@ type Signing = { kind: 'self' } | { kind: 'inPerson'; person: InPerson };
                   }}</mat-icon>
                   <span>
                     <strong>{{ t('loans.agreement.roles.' + s.role) }}:</strong>
-                    @if (s.signedAt) {
+                    @if (s.method === 'paper_scan') {
+                      {{ t('loans.agreement.signedOnPaper') }}
+                    } @else if (s.signedAt) {
                       {{
                         t('loans.agreement.signedBy', {
                           name: s.name,
@@ -68,6 +71,17 @@ type Signing = { kind: 'self' } | { kind: 'inPerson'; person: InPerson };
                 </li>
               }
             </ul>
+
+            @if (a.paper; as paper) {
+              <p data-testid="agreement-paper">
+                {{
+                  t('loans.agreement.paperDone', {
+                    name: paper.checkedBy,
+                    date: paper.at | missalDate: 'dateTime',
+                  })
+                }}
+              </p>
+            }
 
             <div
               class="text"
@@ -141,6 +155,69 @@ type Signing = { kind: 'self' } | { kind: 'inPerson'; person: InPerson };
                 </div>
               }
             }
+            @if (!signing()) {
+              <div class="buttons">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="download()"
+                >
+                  <mat-icon aria-hidden="true">download</mat-icon>
+                  {{
+                    t(
+                      a.status === 'completed'
+                        ? 'loans.agreement.download'
+                        : 'loans.agreement.downloadDraft'
+                    )
+                  }}
+                </button>
+              </div>
+            }
+
+            @if (a.canUploadScan && !signing()) {
+              <section class="panel" aria-labelledby="paper-title">
+                <h3 id="paper-title">{{ t('loans.agreement.paperTitle') }}</h3>
+                <p class="hint" id="paper-help">
+                  {{ t('loans.agreement.paperHelp') }}
+                </p>
+                <div class="buttons">
+                  <input
+                    #scanInput
+                    type="file"
+                    class="visually-hidden"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    accept="application/pdf,image/jpeg,image/png"
+                    data-testid="agreement-scan"
+                    (change)="pick($any($event.target).files)"
+                  />
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    aria-describedby="paper-help"
+                    (click)="scanInput.click()"
+                  >
+                    <mat-icon aria-hidden="true">upload_file</mat-icon>
+                    {{ t('loans.agreement.paperFile') }}
+                  </button>
+                  <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="!scan() || busy()"
+                    (click)="uploadScan()"
+                  >
+                    {{ t('loans.agreement.paperUpload') }}
+                  </button>
+                </div>
+                @if (scan(); as f) {
+                  <p class="hint" role="status">
+                    {{ t('loans.agreement.paperChosen', { name: f.name }) }}
+                  </p>
+                }
+              </section>
+            }
+
             @if (error(); as e) {
               <p class="error" role="alert">{{ t(e) }}</p>
             }
@@ -198,6 +275,14 @@ type Signing = { kind: 'self' } | { kind: 'inPerson'; person: InPerson };
     .error {
       color: var(--mat-sys-error);
     }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   `,
 })
 export class LoanAgreementComponent {
@@ -211,6 +296,59 @@ export class LoanAgreementComponent {
   protected readonly image = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly scan = signal<File | null>(null);
+
+  protected pick(files: FileList | null): void {
+    this.scan.set(files?.item(0) ?? null);
+    this.error.set(null);
+  }
+
+  protected async uploadScan(): Promise<void> {
+    const file = this.scan();
+    if (!file) return;
+    const form = new FormData();
+    form.append('file', file, file.name);
+    await this.request(
+      this.http.post<LoanDetail>(
+        `/api/school/loans/${this.loan().id}/agreement/scan`,
+        form,
+      ),
+    );
+    this.scan.set(null);
+  }
+
+  protected async download(): Promise<void> {
+    this.error.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.http.get(`/api/school/loans/${this.loan().id}/agreement`, {
+          observe: 'response',
+          responseType: 'blob',
+        }),
+      );
+      const name =
+        /filename="([^"]+)"/.exec(
+          res.headers.get('Content-Disposition') ?? '',
+        )?.[1] ?? 'leihvertrag.pdf';
+      if (res.body) downloadText(res.body, name);
+    } catch (e) {
+      this.error.set(toUiError(e).messageKey);
+    }
+  }
+
+  private async request(call: Observable<LoanDetail>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const next = await firstValueFrom(call);
+      this.signing.set(null);
+      this.updated.emit(next);
+    } catch (e) {
+      this.error.set(toUiError(e).messageKey);
+    } finally {
+      this.busy.set(false);
+    }
+  }
 
   protected begin(s: Signing): void {
     this.signing.set(s);
@@ -227,24 +365,14 @@ export class LoanAgreementComponent {
     const s = this.signing();
     const image = this.image();
     if (!s || !image) return;
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      const next = await firstValueFrom(
-        this.http.post<LoanDetail>(`/api/school/loans/${this.loan().id}/sign`, {
-          contentSha256,
-          image,
-          ...(s.kind === 'inPerson'
-            ? { signerMembershipId: s.person.membershipId }
-            : {}),
-        }),
-      );
-      this.signing.set(null);
-      this.updated.emit(next);
-    } catch (e) {
-      this.error.set(toUiError(e).messageKey);
-    } finally {
-      this.busy.set(false);
-    }
+    await this.request(
+      this.http.post<LoanDetail>(`/api/school/loans/${this.loan().id}/sign`, {
+        contentSha256,
+        image,
+        ...(s.kind === 'inPerson'
+          ? { signerMembershipId: s.person.membershipId }
+          : {}),
+      }),
+    );
   }
 }
