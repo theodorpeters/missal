@@ -1,6 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { de } from '@missal/i18n';
 
 /**
@@ -8,7 +7,12 @@ import { de } from '@missal/i18n';
  * jeden festen Schlüssel in `t('…')` und `translate('…')` und prüft, dass es
  * dazu einen deutschen Text gibt. (Englisch prüft der Typ `Translations`.)
  */
-const appDir = fileURLToPath(new URL('.', import.meta.url));
+// Im jsdom-Umfeld ist import.meta.url keine Datei-URL; daher vom Arbeitsverzeichnis
+// ausgehen (Nx startet Vitest im Workspace- oder im Projektordner).
+const appDir = [
+  resolve(process.cwd(), 'apps/web/src/app'),
+  resolve(process.cwd(), 'src/app'),
+].find((dir) => existsSync(dir)) as string;
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
