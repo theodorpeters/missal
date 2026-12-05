@@ -91,7 +91,13 @@ test.describe.serial('Leihvertrag im Browser', () => {
     await expect(page.getByTestId('agreement-signers')).toContainText(
       'Ausleihende Person: fehlt noch',
     );
-    // Vor Ort unterschreiben lassen wäre möglich.
+    // Vor Ort oder auf Papier unterschreiben lassen wäre möglich.
+    await expect(
+      page.getByRole('button', { name: 'Zum Ausdrucken herunterladen' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Auf Papier unterschreiben lassen' }),
+    ).toBeVisible();
     await expect(
       page.getByRole('button', {
         name: 'Sam Schüler hier unterschreiben lassen',
@@ -121,6 +127,13 @@ test.describe.serial('Leihvertrag im Browser', () => {
     );
     await expect(page.getByTestId('loan-history')).toContainText(
       'Alle Unterschriften da',
+    );
+
+    // Der fertige Vertrag lässt sich als PDF herunterladen.
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Vertrag herunterladen' }).click();
+    expect((await download).suggestedFilename()).toMatch(
+      /^leihvertrag-[0-9a-f]{8}\.pdf$/,
     );
   });
 });
