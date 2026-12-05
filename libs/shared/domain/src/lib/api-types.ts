@@ -4,6 +4,7 @@ import type {
   DeviceCondition,
   DeviceCsvColumn,
   DeviceImportLine,
+  DeviceSetKind,
   DeviceType,
   ManualDeviceEvent,
 } from './inventory';
@@ -151,7 +152,23 @@ export interface DeviceListItem {
   condition: DeviceCondition;
   model: { id: string; manufacturer: string; name: string; type: DeviceType };
   location: { id: string; name: string } | null;
+  /** Gerätesatz (Koffer, Ladewagen, Klassensatz), zu dem das Gerät gehört. */
+  set: { id: string; name: string } | null;
   warrantyUntil: string | null;
+}
+
+export interface DeviceSetListItem {
+  id: string;
+  name: string;
+  kind: DeviceSetKind;
+  location: { id: string; name: string } | null;
+  deviceCount: number;
+  /** Davon gerade verfügbar (ausleihbar). */
+  availableCount: number;
+}
+
+export interface DeviceSetDetail extends DeviceSetListItem {
+  devices: DeviceListItem[];
 }
 
 export interface DeviceListResponse {

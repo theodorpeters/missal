@@ -152,6 +152,26 @@ export const locationInputSchema = z.object({
 });
 export type LocationInput = z.output<typeof locationInputSchema>;
 
+/** Klassensatz, Gerätekoffer oder Ladewagen: Geräte, die oft zusammen ausgeliehen werden. */
+export const DEVICE_SET_KINDS = ['class_set', 'case', 'cart'] as const;
+export type DeviceSetKind = (typeof DEVICE_SET_KINDS)[number];
+
+export const deviceSetInputSchema = z.object({
+  name: required(100),
+  kind: z.enum(DEVICE_SET_KINDS, 'validation.invalid'),
+  locationId: z
+    .uuid('validation.invalid')
+    .nullish()
+    .transform((v) => v ?? null),
+});
+export type DeviceSetInput = z.output<typeof deviceSetInputSchema>;
+
+/** Geräte zu einem Satz hinzufügen (höchstens 100 auf einmal). */
+export const deviceSetDevicesSchema = z.object({
+  deviceIds: z.array(z.uuid('validation.invalid')).min(1).max(100),
+});
+export type DeviceSetDevicesInput = z.output<typeof deviceSetDevicesSchema>;
+
 export const deviceModelInputSchema = z.object({
   manufacturer: required(100),
   name: required(100),
@@ -211,6 +231,7 @@ export const deviceListQuerySchema = z.object({
   status: z.enum(DEVICE_STATES).optional(),
   modelId: z.uuid().optional(),
   locationId: z.uuid().optional(),
+  setId: z.uuid().optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce
     .number()
