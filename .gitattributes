@@ -1,0 +1,6 @@
+# Überall LF, auch unter Windows (Git for Windows stellt sonst auf CRLF um,
+# und die Git-Hooks in .husky laufen mit CRLF nicht).
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.jpg binary
