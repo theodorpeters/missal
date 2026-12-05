@@ -5,7 +5,9 @@ import {
   expectDashboard,
   signInWithEmail,
   signInWithUsername,
-  totpCode,
+  completeTwoFactorSetup,
+  freshTotpCode,
+  signOut,
   unique,
 } from './support/missal';
 
@@ -20,26 +22,27 @@ test('Schul-Admin: 2FA einrichten, Lehrkraft einladen, Konto ohne E-Mail anlegen
 }) => {
   const id = unique();
 
+  let twoFactor = { secret: '', code: '' };
+
   await test.step('erster Login erzwingt die Zwei-Faktor-Einrichtung', async () => {
     await signInWithEmail(page, demoEmail('admin'), DEMO_PASSWORD);
-    await expect(page).toHaveURL(/\/setup\/two-factor/);
-    await page.getByLabel('Passwort').fill(DEMO_PASSWORD);
-    await page.getByRole('button', { name: 'Weiter' }).click();
-
-    const secret = (await page.getByTestId('totp-secret').innerText()).trim();
-    expect(secret).toMatch(/^[A-Z2-7]+=*$/);
-    await page.getByLabel('Code').fill(totpCode(secret));
-    await page.getByRole('button', { name: 'Bestätigen' }).click();
-
-    await expect(
-      page.getByText('Fertig, die Zwei-Faktor-Anmeldung ist aktiv.'),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: 'Notfall-Codes' }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Weiter zu Missal' }).click();
+    twoFactor = await completeTwoFactorSetup(page, DEMO_PASSWORD);
     await expectDashboard(page, 'Alex');
     await expect(page.getByTestId('card-members')).toBeVisible();
+  });
+
+  await test.step('nächster Login fragt nach dem Code aus der App', async () => {
+    await signOut(page);
+    await signInWithEmail(page, demoEmail('admin'), DEMO_PASSWORD);
+    await expect(page).toHaveURL(/\/login\/two-factor/);
+    await page.getByLabel('Code').fill('000000');
+    await page.getByRole('button', { name: 'Bestätigen' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await page
+      .getByLabel('Code')
+      .fill(await freshTotpCode(twoFactor.secret, twoFactor.code));
+    await page.getByRole('button', { name: 'Bestätigen' }).click();
+    await expectDashboard(page, 'Alex');
   });
 
   const teacher = {

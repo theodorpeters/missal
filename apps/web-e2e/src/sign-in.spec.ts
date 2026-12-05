@@ -86,6 +86,32 @@ test.describe('Anmeldung', () => {
     await expect(page.getByText('Noch nicht da')).toBeVisible();
   });
 
+  test('Passwort lässt sich unter „Mein Konto“ ändern', async ({ page }) => {
+    const email = demoEmail('ausgabe');
+    const next = 'Neues-Passwort-fuer-Gina-1';
+    await signInWithEmail(page, email, DEMO_PASSWORD);
+    await expectDashboard(page, 'Gina');
+    await page.getByRole('button', { name: 'Mein Konto' }).click();
+    await page.getByRole('menuitem', { name: 'Mein Konto' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Mein Konto' }),
+    ).toBeVisible();
+    await expect(page.getByText(email)).toBeVisible();
+    await page.getByRole('link', { name: 'Passwort ändern' }).click();
+
+    await page.getByLabel('Aktuelles Passwort').fill(DEMO_PASSWORD);
+    await page.getByLabel('Neues Passwort', { exact: true }).fill(next);
+    await page.getByLabel('Neues Passwort wiederholen').fill(next);
+    await page.getByRole('button', { name: 'Passwort speichern' }).click();
+    await expectDashboard(page, 'Gina');
+
+    await signOut(page);
+    await signInWithEmail(page, email, DEMO_PASSWORD);
+    await expect(page.getByRole('alert')).toBeVisible();
+    await signInWithEmail(page, email, next);
+    await expectDashboard(page, 'Gina');
+  });
+
   test('Sprache lässt sich auf Englisch umstellen', async ({ page }) => {
     await signInWithEmail(page, demoEmail('eltern'), DEMO_PASSWORD);
     await expectDashboard(page, 'Eva');

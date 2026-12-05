@@ -55,6 +55,48 @@ export async function signOut(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/login/);
 }
 
+/**
+ * Richtet beim ersten Login die Zwei-Faktor-Anmeldung ein (Pflicht für Admins)
+ * und liefert das Secret und den benutzten Code zurück.
+ */
+export async function completeTwoFactorSetup(
+  page: Page,
+  password: string,
+): Promise<{ secret: string; code: string }> {
+  await expect(page).toHaveURL(/\/setup\/two-factor/);
+  await page.getByLabel('Passwort').fill(password);
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  const secret = (await page.getByTestId('totp-secret').innerText()).trim();
+  expect(secret).toMatch(/^[A-Z2-7]+=*$/);
+  const code = totpCode(secret);
+  await page.getByLabel('Code').fill(code);
+  await page.getByRole('button', { name: 'Bestätigen' }).click();
+  await expect(
+    page.getByText('Fertig, die Zwei-Faktor-Anmeldung ist aktiv.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Notfall-Codes' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Weiter zu Missal' }).click();
+  return { secret, code };
+}
+
+/**
+ * Ein Code, der sich vom zuletzt benutzten unterscheidet. Wartet notfalls auf
+ * das nächste 30-Sekunden-Fenster, damit kein Code zweimal verwendet wird.
+ */
+export async function freshTotpCode(
+  secret: string,
+  used: string,
+): Promise<string> {
+  let code = totpCode(secret);
+  while (code === used) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    code = totpCode(secret);
+  }
+  return code;
+}
+
 /** Erzeugt den aktuellen 6-stelligen Code wie eine Authenticator-App. */
 export function totpCode(base32Secret: string): string {
   return new TOTP({

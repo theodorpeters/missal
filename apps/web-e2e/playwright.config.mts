@@ -21,6 +21,9 @@ export default defineConfig({
   // Die Tests teilen sich eine Datenbank und bauen aufeinander auf (Admin richtet 2FA ein).
   fullyParallel: false,
   workers: 1,
+  // Der Admin-Ablauf ist lang und wartet beim zweiten Login ggf. auf ein neues
+  // 30-Sekunden-Fenster der Authenticator-App.
+  timeout: 120_000,
   retries: isCI ? 1 : 0,
   forbidOnly: isCI,
   globalSetup: './src/support/global-setup.ts',
