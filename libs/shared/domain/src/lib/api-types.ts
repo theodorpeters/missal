@@ -7,7 +7,8 @@ import type {
   DeviceType,
   ManualDeviceEvent,
 } from './inventory';
-import type { DeviceState } from './machines';
+import type { LoanKind, LoanStatusGroup } from './loans';
+import type { DeviceState, LoanEvent, LoanState } from './machines';
 import type { Permission, Scope } from './permissions';
 import type { SchoolRole } from './roles';
 
@@ -34,6 +35,8 @@ export const ERROR_CODES = [
   'INVENTORY_NUMBER_TAKEN',
   'SERIAL_NUMBER_TAKEN',
   'IN_USE',
+  'STALE',
+  'DEVICE_UNAVAILABLE',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -216,4 +219,82 @@ export interface DeviceLabel {
 export interface QrResolveResponse {
   schoolId: string;
   schoolName: string;
+}
+
+// ---------------------------------------------------------------------------
+// Ausleihe
+
+export interface LoanPerson {
+  membershipId: string;
+  name: string;
+}
+
+export interface LoanDevice {
+  id: string;
+  inventoryNumber: string;
+  model: string;
+  type: DeviceType;
+  /** Noch beim Ausleihenden (nicht zurückgegeben). */
+  open: boolean;
+}
+
+export interface LoanListItem {
+  id: string;
+  status: LoanState;
+  kind: LoanKind;
+  borrower: LoanPerson;
+  devices: LoanDevice[];
+  requestedDeviceType: DeviceType | null;
+  startsOn: string | null;
+  dueOn: string | null;
+  /** Fälligkeit überschritten, auch wenn der tägliche Lauf den Status noch nicht gesetzt hat. */
+  overdue: boolean;
+  createdAt: string;
+  version: number;
+}
+
+export interface LoanListResponse {
+  items: LoanListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  groupCounts: Record<LoanStatusGroup, number>;
+}
+
+export interface LoanHandover {
+  id: string;
+  kind: 'issue' | 'return';
+  performedBy: string | null;
+  performedAt: string;
+  condition: DeviceCondition;
+  checklist: {
+    label: string;
+    accessoryId?: string;
+    checked: boolean;
+    note?: string;
+  }[];
+  damageFound: boolean;
+  notes: string | null;
+}
+
+/** Was die anfragende Person mit dieser Ausleihe jetzt tun darf. */
+export type LoanAction = Exclude<
+  LoanEvent,
+  'signatures_complete' | 'mark_overdue' | 'assign_device'
+>;
+
+export interface LoanDetail extends LoanListItem {
+  reason: string | null;
+  requestedBy: LoanPerson;
+  decidedBy: LoanPerson | null;
+  decidedAt: string | null;
+  rejectionReason: string | null;
+  activatedAt: string | null;
+  returnedAt: string | null;
+  closedAt: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  handovers: LoanHandover[];
+  actions: LoanAction[];
+  history: { id: string; at: string; action: string; actor: string | null }[];
 }

@@ -96,6 +96,14 @@ sequenceDiagram
 - **CSV:** Import und Export mit `;`, UTF-8 und BOM, damit Excel Umlaute richtig zeigt. Der Import prüft erst (Vorschau mit Fehlern pro Zeile), legt fehlende Modelle und Standorte an und übernimmt dann alle fehlerfreien Zeilen in einer Transaktion.
 - Lehrkräfte, Schüler und Eltern sehen Geräte später über ihre Ausleihen; die Inventarseiten brauchen `device.view` mit Reichweite „Schule“.
 
+## Ausleihe
+
+- **Ablauf** (Automat `loanMachine`): beantragt → genehmigt → Gerät zugewiesen (abholbereit) → ausgegeben → zurückgegeben → abgeschlossen. Abzweige: abgelehnt, storniert (bis zur Ausgabe), verlängert. Ohne Schaden schließt die Rücknahme die Ausleihe sofort ab; mit Schaden bleibt sie „zurückgegeben“, bis jemand sie abschließt (später über ein Ticket).
+- **Geräte laufen mit:** Zuweisen reserviert, Ausgabe verleiht, Rücknahme gibt frei oder setzt „defekt“, Stornieren gibt Reservierungen frei – jeweils über `deviceMachine` als System.
+- **Wer was sieht:** Schulweite Rechte sehen alles; sonst eigene Ausleihen, die der eigenen Klassen (Lehrkraft) oder der eigenen Kinder (Eltern). Erlaubte Aktionen liefert die API pro Ausleihe mit (`actions`), die Oberfläche zeigt nur diese.
+- **Versionen:** Jede Aktion schickt die zuletzt gesehene `version`. Hat jemand anderes inzwischen geändert, antwortet die API mit `STALE`.
+- **Übergabeprotokolle** halten Zustand, Checkliste (z. B. Ladegerät dabei) und Notizen bei Ausgabe und Rücknahme fest.
+
 ## Tests
 
 | Ebene           | Wo                                         | Was                                                         |

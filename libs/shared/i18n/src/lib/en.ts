@@ -347,6 +347,11 @@ export const en: Translations = {
       footer: 'Found it? Please scan.',
     },
   },
+  loans: {
+    validation: {
+      dueBeforeStart: 'The return date cannot be before the start.',
+    },
+  },
   platform: {
     title: 'Schools on the platform',
     createSchool: 'Add school',
@@ -402,6 +407,8 @@ export const en: Translations = {
     INVENTORY_NUMBER_TAKEN: 'This inventory number already exists.',
     SERIAL_NUMBER_TAKEN: 'This serial number already exists.',
     IN_USE: 'This is still in use and cannot be deleted.',
+    STALE: 'Someone changed this in the meantime. Please reload the page.',
+    DEVICE_UNAVAILABLE: 'At least one device is not available right now.',
     INTERNAL: 'Something went wrong. Please try again in a moment.',
     NETWORK: 'No connection to the server.',
   },
