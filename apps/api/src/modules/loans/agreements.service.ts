@@ -23,7 +23,10 @@ import {
   renderAgreement,
   requiredSignerRoles,
   SIGNATURE_MAX_BYTES,
+  SCAN_MAX_BYTES,
+  SCAN_TYPES,
   SIGNATURE_PREFIX,
+  type ScanType,
   todayInBerlin,
   type AgreementTemplateInfo,
   type AgreementTemplateInput,
@@ -39,12 +42,29 @@ import type { SchoolContext } from '../../core/context/request-context';
 import { TenantDb } from '../../core/database/tenant-db.service';
 import { ApiException } from '../../core/errors/api-exception';
 import { StorageService } from '../../core/storage/storage.service';
+import { renderAgreementPdf, type PdfSigner } from './agreement-pdf';
 
 type LoanRow = typeof loans.$inferSelect;
 type TemplateRow = typeof agreementTemplates.$inferSelect;
 type PersonRole = 'borrower' | 'guardian';
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** Dateityp an den ersten Bytes erkennen, nicht an Name oder Angabe des Browsers. */
+export function sniffScan(bytes: Buffer): ScanType | null {
+  if (bytes.subarray(0, 5).toString('latin1') === '%PDF-')
+    return 'application/pdf';
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+    return 'image/jpeg';
+  if (bytes.subarray(0, 8).equals(PNG_MAGIC)) return 'image/png';
+  return null;
+}
+
+export interface AgreementFile {
+  body: Buffer;
+  contentType: string;
+  extension: string;
+}
 
 export function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
@@ -319,7 +339,10 @@ export class AgreementsService {
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(eq(signatures.agreementId, agreement.id));
     const pending = agreement.status === 'pending_signatures';
-    const missing = roles.filter((r) => !signed.some((s) => s.role === r));
+    const paperRow = signed.find((s) => s.method === 'paper_scan');
+    const missing = paperRow
+      ? []
+      : roles.filter((r) => !signed.some((s) => s.role === r));
 
     let canSign = false;
     let inPerson: LoanAgreementInfo['inPerson'] = [];
@@ -337,6 +360,14 @@ export class AgreementsService {
       contentSha256: agreement.contentSha256,
       signers: roles.map((role) => {
         const s = signed.find((x) => x.role === role);
+        if (paperRow && !s) {
+          return {
+            role,
+            name: null,
+            signedAt: paperRow.signedAt.toISOString(),
+            method: 'paper_scan' as const,
+          };
+        }
         return {
           role,
           name: s?.name ?? null,
@@ -345,6 +376,13 @@ export class AgreementsService {
         };
       }),
       canSign,
+      canUploadScan:
+        pending &&
+        loan.status === 'awaiting_signature' &&
+        can(ctx.permissions, 'loan.handover', 'school'),
+      paper: paperRow
+        ? { checkedBy: paperRow.name, at: paperRow.signedAt.toISOString() }
+        : null,
       inPerson,
     };
   }
@@ -484,12 +522,155 @@ export class AgreementsService {
 
     const complete = missing.every((r) => r === signer.role);
     if (complete) {
+      // Fertigen Vertrag als PDF ablegen; er ändert sich danach nicht mehr.
+      const pdf = await this.renderPdf(tx, loan, agreement, false);
+      const pdfKey = StorageService.key(
+        loan.schoolId,
+        'agreements',
+        agreement.id,
+        'agreement.pdf',
+      );
+      await this.storage.put(pdfKey, pdf, 'application/pdf');
       await tx
         .update(loanAgreements)
-        .set({ status: 'completed', completedAt: new Date() })
+        .set({ status: 'completed', completedAt: new Date(), pdfKey })
         .where(eq(loanAgreements.id, agreement.id));
     }
     return complete;
+  }
+
+  /**
+   * Unterschriebenen Papiervertrag als Scan ablegen (Geräteausgabe). Ersetzt alle
+   * fehlenden Unterschriften; die Ausgabe bestätigt mit ihrem Namen, dass alle
+   * nötigen Personen auf Papier unterschrieben haben.
+   */
+  async uploadScan(
+    tx: Transaction,
+    ctx: SchoolContext,
+    loan: LoanRow,
+    bytes: Buffer,
+    requestId?: string,
+  ): Promise<void> {
+    if (!can(ctx.permissions, 'loan.handover', 'school') || !ctx.membershipId)
+      throw new ApiException('FORBIDDEN');
+    const agreement = await this.openAgreement(tx, loan.id);
+    if (!agreement || agreement.status !== 'pending_signatures')
+      throw new ApiException('CONFLICT');
+    const type = bytes.length <= SCAN_MAX_BYTES ? sniffScan(bytes) : null;
+    if (!type) {
+      throw new ApiException('VALIDATION_FAILED', {
+        file: 'agreements.validation.scan',
+      });
+    }
+    const key = StorageService.key(
+      loan.schoolId,
+      'agreements',
+      agreement.id,
+      `scan.${SCAN_TYPES[type]}`,
+    );
+    await this.storage.put(key, bytes, type);
+    await tx.insert(signatures).values({
+      schoolId: loan.schoolId,
+      agreementId: agreement.id,
+      signerMembershipId: ctx.membershipId,
+      signerRole: 'school',
+      method: 'paper_scan',
+      imageKey: key,
+      contentSha256: agreement.contentSha256,
+    });
+    await tx
+      .update(loanAgreements)
+      .set({ status: 'completed', completedAt: new Date(), pdfKey: key })
+      .where(eq(loanAgreements.id, agreement.id));
+    await this.audit.record(
+      tx,
+      ctx,
+      {
+        action: 'agreement.paper_scan',
+        entityType: 'loan',
+        entityId: loan.id,
+        after: { bytes: bytes.length, type },
+      },
+      requestId,
+    );
+  }
+
+  /**
+   * Vertrag zum Herunterladen: fertig unterschrieben die abgelegte Datei (PDF oder
+   * Scan), sonst ein Entwurf zum Ausdrucken mit Linien für die Unterschriften.
+   */
+  async document(
+    tx: Transaction,
+    loan: LoanRow,
+  ): Promise<AgreementFile | null> {
+    const agreement = await this.openAgreement(tx, loan.id);
+    if (!agreement) return null;
+    if (agreement.pdfKey) {
+      const stored = await this.storage.get(agreement.pdfKey);
+      if (!stored) throw new ApiException('NOT_FOUND');
+      const ext = agreement.pdfKey.split('.').pop() ?? 'pdf';
+      return {
+        body: stored.body,
+        contentType: stored.contentType,
+        extension: ext,
+      };
+    }
+    return {
+      body: await this.renderPdf(tx, loan, agreement, true),
+      contentType: 'application/pdf',
+      extension: 'pdf',
+    };
+  }
+
+  private async renderPdf(
+    tx: Transaction,
+    loan: LoanRow,
+    agreement: typeof loanAgreements.$inferSelect,
+    draft: boolean,
+  ): Promise<Buffer> {
+    const [template] = await tx
+      .select({ title: agreementTemplates.title })
+      .from(agreementTemplates)
+      .where(eq(agreementTemplates.id, agreement.templateId));
+    const [school] = await tx
+      .select({ name: schools.name })
+      .from(schools)
+      .where(eq(schools.id, loan.schoolId));
+    const rows = await tx
+      .select({
+        role: signatures.signerRole,
+        name: users.name,
+        signedAt: signatures.signedAt,
+        imageKey: signatures.imageKey,
+      })
+      .from(signatures)
+      .innerJoin(memberships, eq(memberships.id, signatures.signerMembershipId))
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(
+        and(
+          eq(signatures.agreementId, agreement.id),
+          eq(signatures.method, 'drawn'),
+        ),
+      );
+    const signers: PdfSigner[] = [];
+    for (const role of await this.requiredRoles(tx, loan)) {
+      const row = rows.find((r) => r.role === role);
+      const image = row?.imageKey ? await this.storage.get(row.imageKey) : null;
+      signers.push({
+        role,
+        name: row?.name ?? null,
+        signedAt: row?.signedAt ?? null,
+        image: image?.body ?? null,
+      });
+    }
+    return renderAgreementPdf({
+      title: template?.title ?? '',
+      school: school?.name ?? '',
+      text: agreement.renderedText,
+      contentSha256: agreement.contentSha256,
+      signers,
+      draft,
+    });
   }
 }
 

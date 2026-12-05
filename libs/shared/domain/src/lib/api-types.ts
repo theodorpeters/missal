@@ -320,6 +320,10 @@ export interface LoanAgreementInfo {
   signers: LoanAgreementSigner[];
   /** Die angemeldete Person kann jetzt selbst unterschreiben. */
   canSign: boolean;
+  /** Geräteausgabe: unterschriebenen Papiervertrag als Scan hochladen. */
+  canUploadScan: boolean;
+  /** Auf Papier unterschrieben: wer den Scan hochgeladen hat. */
+  paper: { checkedBy: string; at: string } | null;
   /** Vor Ort unterschreiben lassen (Geräteausgabe): wer kommt dafür infrage? */
   inPerson: {
     membershipId: string;

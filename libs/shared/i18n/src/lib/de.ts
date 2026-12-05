@@ -357,6 +357,16 @@ export const de = {
   },
   loans: {
     agreement: {
+      download: 'Vertrag herunterladen',
+      downloadDraft: 'Zum Ausdrucken herunterladen',
+      paperTitle: 'Auf Papier unterschreiben lassen',
+      paperHelp:
+        'Druck den Vertrag aus, lass ihn von allen unterschreiben und lade dann einen Scan oder ein Foto hoch (PDF, JPG oder PNG, höchstens 10 MB).',
+      paperFile: 'Scan oder Foto auswählen',
+      paperChosen: 'Ausgewählt: {{name}}',
+      paperUpload: 'Hochladen',
+      paperDone: 'Auf Papier unterschrieben, geprüft von {{name}} am {{date}}.',
+      signedOnPaper: 'auf Papier unterschrieben',
       title: 'Leihvertrag',
       text: 'Vertragstext',
       roles: { borrower: 'Ausleihende Person', guardian: 'Elternteil' },
@@ -474,6 +484,7 @@ export const de = {
       loan_assign_device: 'Gerät zugewiesen, wartet auf Unterschrift',
       agreement_sign: 'Unterschrift',
       loan_signatures_complete: 'Alle Unterschriften da',
+      agreement_paper_scan: 'Papiervertrag hochgeladen',
       loan_mark_overdue: 'Überfällig geworden',
     },
     validation: {
@@ -564,6 +575,14 @@ export const de = {
     clear: 'Löschen',
   },
   agreements: {
+    pdf: {
+      draft: 'ENTWURF – noch nicht vollständig unterschrieben',
+      signatures: 'Unterschriften',
+      signedOnScreen: 'Am Bildschirm unterschrieben am {{date}}',
+      signHere: 'Ort, Datum, Unterschrift',
+      checksum: 'Prüfsumme des Vertragstexts (SHA-256)',
+      page: 'Seite {{page}} von {{pages}}',
+    },
     template: {
       title: 'Vertragsvorlage',
       intro:
@@ -602,6 +621,7 @@ export const de = {
       '- {{inventoryNumber}}: {{device}}, Seriennummer {{serialNumber}}',
     openEnd: 'bis auf Weiteres',
     validation: {
+      scan: 'Bitte lade ein PDF, JPG oder PNG mit höchstens 10 MB hoch.',
       unknownPlaceholder:
         'Die Vorlage enthält einen unbekannten Platzhalter. Erlaubt sind nur die Platzhalter aus der Liste.',
       image:
