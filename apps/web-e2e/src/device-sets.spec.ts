@@ -34,3 +34,28 @@ test('Gerätesatz anlegen und Geräte hinzufügen', async ({ page }) => {
   await page.getByTestId('set-devices').getByRole('link').first().click();
   await expect(page.getByTestId('device-set')).toHaveText(name);
 });
+
+/** Ganzer Koffer in eine Ausleihe: alle verfügbaren Geräte auf einmal. */
+test('Gerätesatz als Einheit zuweisen', async ({ page }) => {
+  await signInAdmin(page, `admin@${SCHOOL}`);
+  await page.goto('/loans/new');
+  await page.getByRole('combobox', { name: 'Welche Art Gerät?' }).click();
+  await page.getByRole('option', { name: 'Tablet' }).click();
+  await page.getByRole('button', { name: 'Antrag stellen' }).click();
+  await expect(page.getByTestId('loan-status')).toHaveText('Beantragt');
+  await page.getByRole('button', { name: 'Genehmigen' }).click();
+  await page.getByRole('button', { name: 'Bestätigen' }).click();
+  await expect(page.getByTestId('loan-status')).toHaveText('Genehmigt');
+
+  await page.getByRole('button', { name: 'Gerät zuweisen' }).click();
+  await page
+    .getByRole('combobox', { name: 'Ganzen Gerätesatz zuweisen' })
+    .click();
+  await page.getByRole('option', { name: /^iPad-Koffer 1/ }).click();
+  await expect(page.getByTestId('set-note')).toContainText(
+    'aus iPad-Koffer 1 ausgewählt',
+  );
+  await page.getByRole('button', { name: /^Zuweisen \(\d+\)$/ }).click();
+  await expect(page.getByTestId('loan-status')).not.toHaveText('Genehmigt');
+  await expect(page.getByText('(aus iPad-Koffer 1)').first()).toBeVisible();
+});
