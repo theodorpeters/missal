@@ -39,6 +39,19 @@ test.describe('Barrierefreiheit', () => {
     await expectNoSeriousViolations(page);
   });
 
+  test('Geräteliste und Gerätedetails (Geräteausgabe)', async ({ page }) => {
+    await signInWithEmail(page, demoEmail('ausgabe'), DEMO_PASSWORD);
+    await expect(page.getByTestId('school-name')).toBeVisible();
+    await page.goto('/devices');
+    await expect(page.getByRole('table')).toBeVisible();
+    await expectNoSeriousViolations(page);
+    await page.getByRole('link', { name: 'ZIE-0001' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'ZIE-0001' }),
+    ).toBeVisible();
+    await expectNoSeriousViolations(page);
+  });
+
   test('dunkles Design', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/login');
