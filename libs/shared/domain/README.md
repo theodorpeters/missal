@@ -1,7 +1,15 @@
-# domain
+# @missal/domain
 
-This library was generated with [Nx](https://nx.dev).
+Fachliche Regeln, die Web-App und API gleichermaßen brauchen. Reines TypeScript ohne Abhängigkeiten auf Angular, NestJS oder die Datenbank (ESLint erzwingt das).
 
-## Running unit tests
+| Datei              | Inhalt                                                                        |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `roles.ts`         | Rollen einer Schule, wer 2FA braucht                                          |
+| `permissions.ts`   | Berechtigungsmatrix Rolle × Aktion mit Reichweite, `can()`                    |
+| `state-machine.ts` | kleiner Baukasten für Zustandsautomaten                                       |
+| `machines.ts`      | Automaten für Ausleihe, Ticket, Termin und Gerät, inkl. wer was auslösen darf |
+| `accounts.ts`      | Benutzernamen pro Schule, Platzhalter-E-Mail, Startpasswort                   |
+| `schemas.ts`       | Zod-Schemas für Eingaben; Fehlermeldungen sind i18n-Schlüssel                 |
+| `api-types.ts`     | Antworttypen der API und Fehlercodes                                          |
 
-Run `nx test domain` to execute the unit tests via [Vitest](https://vitest.dev/).
+`pnpm nx test domain` testet jede Zeile der Berechtigungsmatrix und jeden Übergang der Automaten.
