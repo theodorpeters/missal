@@ -159,7 +159,10 @@ export class DashboardService {
 
       const nextSteps: string[] = [];
       if (can(p, 'user.invite', 'school')) nextSteps.push('inviteStaff');
-      if (can(p, 'user.create_without_email'))
+      // Die Oberfläche dafür gibt es bisher nur schulweit (Schul-Admin). Lehrkräfte
+      // dürfen laut Matrix Konten für ihre Klassen anlegen; die API kann das schon,
+      // die Klassenauswahl im Formular folgt in Phase 1.
+      if (can(p, 'user.create_without_email', 'school'))
         nextSteps.push('createStudentAccounts');
       if (ctx.roles.includes('guardian')) nextSteps.push('guardianInfo');
       if (ctx.roles.includes('student')) nextSteps.push('noDevicesYet');
