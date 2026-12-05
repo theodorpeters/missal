@@ -6,6 +6,7 @@ import { ConfigModule } from '../core/config/config.module';
 import { ContextModule } from '../core/context/context.module';
 import { DatabaseModule } from '../core/database/database.module';
 import { MailModule } from '../core/mail/mail.module';
+import { NotificationsModule } from '../core/notifications/notifications.module';
 import { AccountsController } from '../modules/accounts/accounts.controller';
 import { HealthController } from '../modules/health/health.controller';
 import {
@@ -18,6 +19,8 @@ import { InventoryService } from '../modules/inventory/inventory.service';
 import { QrController } from '../modules/inventory/qr.controller';
 import { LoansController } from '../modules/loans/loans.controller';
 import { LoansService } from '../modules/loans/loans.service';
+import { LoanRemindersScheduler } from '../modules/loans/loan-reminders.scheduler';
+import { LoanRemindersService } from '../modules/loans/loan-reminders.service';
 import {
   PublicInvitationsController,
   SchoolInvitationsController,
@@ -39,6 +42,7 @@ import { SchoolController } from '../modules/school/school.controller';
     ConfigModule,
     DatabaseModule,
     MailModule,
+    NotificationsModule,
     AuditModule,
     AuthModule,
     ContextModule,
@@ -66,6 +70,8 @@ import { SchoolController } from '../modules/school/school.controller';
     DashboardService,
     InventoryService,
     LoansService,
+    LoanRemindersService,
+    LoanRemindersScheduler,
   ],
 })
 export class AppModule {}

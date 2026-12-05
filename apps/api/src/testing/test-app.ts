@@ -29,6 +29,7 @@ export async function createTestApp(): Promise<TestApp> {
     BETTER_AUTH_SECRET: 'test-secret-test-secret-test-secret-1234',
     MAIL_TRANSPORT: 'memory',
     RATE_LIMIT_ENABLED: 'false',
+    JOBS_ENABLED: 'false',
     LOGIN_MAX_ATTEMPTS: '3',
     LOGIN_LOCK_MINUTES: '15',
   });
