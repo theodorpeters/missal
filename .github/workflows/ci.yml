@@ -67,6 +67,7 @@ jobs:
       DATABASE_AUTH_URL: postgres://missal_auth:missal_auth_dev@localhost:5432/missal
       DATABASE_PLATFORM_URL: postgres://missal_platform:missal_platform_dev@localhost:5432/missal
       MAIL_TRANSPORT: log
+      STORAGE_DRIVER: memory
       RATE_LIMIT_ENABLED: 'true'
     steps:
       - uses: actions/checkout@v5
