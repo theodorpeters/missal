@@ -353,6 +353,11 @@ export const de = {
       footer: 'Gefunden? Bitte scannen.',
     },
   },
+  loans: {
+    validation: {
+      dueBeforeStart: 'Die Rückgabe kann nicht vor dem Beginn liegen.',
+    },
+  },
   platform: {
     title: 'Schulen auf der Plattform',
     createSchool: 'Schule anlegen',
@@ -410,6 +415,8 @@ export const de = {
     INVENTORY_NUMBER_TAKEN: 'Diese Inventarnummer gibt es schon.',
     SERIAL_NUMBER_TAKEN: 'Diese Seriennummer gibt es schon.',
     IN_USE: 'Das wird noch verwendet und lässt sich nicht löschen.',
+    STALE: 'Jemand hat das inzwischen geändert. Bitte lade die Seite neu.',
+    DEVICE_UNAVAILABLE: 'Mindestens ein Gerät ist gerade nicht verfügbar.',
     INTERNAL: 'Da ist etwas schiefgelaufen. Bitte versuch es gleich nochmal.',
     NETWORK: 'Keine Verbindung zum Server.',
   },
