@@ -157,6 +157,12 @@ export const loanListQuerySchema = z.object({
 export type LoanListQuery = z.output<typeof loanListQuerySchema>;
 
 /** Heutiges Datum in Berlin als `JJJJ-MM-TT` (für Fristen). */
+/** JJJJ-MM-TT → TT.MM.JJJJ (Anzeige, E-Mails, Verträge). */
+export function formatDate(isoDate: string): string {
+  const [y, m, d] = isoDate.slice(0, 10).split('-');
+  return `${d}.${m}.${y}`;
+}
+
 export function todayInBerlin(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Berlin',
