@@ -56,6 +56,10 @@ test.describe.serial('Problemmeldung', () => {
     await page.getByLabel('Nachricht schreiben').fill('Akku tauschen lassen.');
     await page.getByRole('checkbox', { name: /Nur intern/ }).check();
     await page.getByRole('button', { name: 'Senden' }).click();
+    // Erst weiter, wenn die interne Notiz angekommen ist (Formular wird geleert).
+    await expect(page.getByTestId('ticket-comments')).toContainText(
+      'Akku tauschen lassen.',
+    );
     await page
       .getByLabel('Nachricht schreiben')
       .fill('Komm morgen in der Pause vorbei.');
