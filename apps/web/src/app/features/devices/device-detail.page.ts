@@ -80,6 +80,25 @@ type Confirm = ManualDeviceEvent | 'renewQr' | null;
           {{ d.model.manufacturer }} {{ d.model.name }} ·
           {{ t('devices.types.' + d.model.type) }}
         </p>
+        <div class="links">
+          <a
+            mat-stroked-button
+            routerLink="/tickets/new"
+            [queryParams]="{ deviceId: d.id }"
+            *missalCan="'ticket.create'; scope: 'school'"
+          >
+            <mat-icon aria-hidden="true">report_problem</mat-icon
+            >{{ t('tickets.report') }}
+          </a>
+          <a
+            mat-button
+            routerLink="/tickets"
+            [queryParams]="{ deviceId: d.id, group: 'all' }"
+            *missalCan="'ticket.view'; scope: 'school'"
+          >
+            {{ t('tickets.title') }}
+          </a>
+        </div>
 
         <div class="grid">
           <mat-card appearance="outlined">
@@ -385,6 +404,12 @@ type Confirm = ManualDeviceEvent | 'renewQr' | null;
     </ng-container>
   `,
   styles: `
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
     .back {
       margin-left: -12px;
     }

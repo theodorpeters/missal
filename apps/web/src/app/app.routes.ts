@@ -224,7 +224,30 @@ export const appRoutes: Route[] = [
           {
             path: 'tickets',
             canActivate: [permissionGuard('ticket.view')],
-            loadComponent: phaseOne,
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./features/tickets/tickets.page').then(
+                    (m) => m.TicketsPage,
+                  ),
+              },
+              {
+                path: 'new',
+                canActivate: [permissionGuard('ticket.create')],
+                loadComponent: () =>
+                  import('./features/tickets/ticket-new.page').then(
+                    (m) => m.TicketNewPage,
+                  ),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./features/tickets/ticket-detail.page').then(
+                    (m) => m.TicketDetailPage,
+                  ),
+              },
+            ],
           },
           {
             path: 'settings',
