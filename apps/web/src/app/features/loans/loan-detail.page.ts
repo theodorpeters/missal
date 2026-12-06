@@ -23,6 +23,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   DEVICE_CONDITIONS,
   extendLoanSchema,
+  loanPurpose,
   type DeviceCondition,
   type DeviceDetail,
   type DeviceListItem,
@@ -87,6 +88,17 @@ interface ChecklistRow {
           />
         </div>
         <p class="sub">{{ t('loans.kinds.' + l.kind) }}</p>
+        @if (bookable(l.status) && canBook()) {
+          <a
+            mat-stroked-button
+            class="appointment"
+            routerLink="/appointments"
+            [queryParams]="{ loanId: l.id }"
+          >
+            <mat-icon aria-hidden="true">event</mat-icon
+            >{{ t('appointments.forLoan') }}
+          </a>
+        }
 
         <div class="grid">
           <mat-card appearance="outlined">
@@ -451,6 +463,9 @@ interface ChecklistRow {
     </ng-container>
   `,
   styles: `
+    .appointment {
+      margin-bottom: 16px;
+    }
     .back {
       margin-left: -12px;
     }
@@ -741,6 +756,15 @@ export class LoanDetailPage {
       notes: notes || null,
       ...(action === 'return' ? { damageFound } : {}),
     });
+  }
+
+  /** Termin an der Ausgabe passt zum Abholen oder Zurückgeben. */
+  protected bookable(status: string): boolean {
+    return loanPurpose(status) !== null;
+  }
+
+  protected canBook(): boolean {
+    return this.session.can('appointment.book');
   }
 
   protected signed(next: LoanDetail): void {

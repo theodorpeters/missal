@@ -27,6 +27,7 @@ import {
   REPAIR_OUTCOMES,
   TICKET_PRIORITIES,
   TICKET_WAITING_REASONS,
+  ticketPurpose,
   type DamageCause,
   type RepairOutcome,
   type TicketAction,
@@ -79,6 +80,17 @@ const NEEDS_REASON: readonly TicketAction[] = ['reopen', 'dismiss'];
           <h1>#{{ tk.number }} {{ tk.title }}</h1>
           <missal-ticket-status [status]="tk.status" />
         </div>
+        @if (tk.device && bookable(tk.status) && canBook()) {
+          <a
+            mat-stroked-button
+            class="appointment"
+            routerLink="/appointments"
+            [queryParams]="{ ticketId: tk.id }"
+          >
+            <mat-icon aria-hidden="true">event</mat-icon
+            >{{ t('appointments.forLoan') }}
+          </a>
+        }
 
         <div class="grid">
           @if (tk.actions.length) {
@@ -454,6 +466,9 @@ const NEEDS_REASON: readonly TicketAction[] = ['reopen', 'dismiss'];
     </ng-container>
   `,
   styles: `
+    .appointment {
+      margin-bottom: 16px;
+    }
     .back {
       margin-left: -12px;
     }
@@ -650,6 +665,14 @@ export class TicketDetailPage {
         );
     });
     inject(DestroyRef).onDestroy(() => this.revokePhotos());
+  }
+
+  protected bookable(status: string): boolean {
+    return ticketPurpose(status) !== null;
+  }
+
+  protected canBook(): boolean {
+    return this.session.can('appointment.book');
   }
 
   protected needsReason(a: TicketAction): boolean {
