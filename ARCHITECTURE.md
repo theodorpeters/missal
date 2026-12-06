@@ -127,6 +127,13 @@ sequenceDiagram
 - **Gerätestatus:** „Reparatur starten“ setzt das Gerät auf „in Reparatur“ (geht nicht, solange es ausgeliehen ist: `DEVICE_ON_LOAN`); „gelöst“ aus der Reparatur setzt es auf verfügbar oder defekt. Rückgabe mit „Schaden festgestellt“ legt je Gerät automatisch ein Ticket mit Bezug zur Ausleihe an.
 - **Fotos:** bis zu 5 je Ticket, JPEG/PNG/WebP/HEIC bis 10 MB. Sie werden mit sharp gedreht, auf höchstens 2000 px verkleinert und als JPEG **ohne Metadaten** (Standort, Kamera) gespeichert; geladen werden sie nur über die API nach Rechteprüfung.
 
+## Termine
+
+- **Sprechzeiten** sind wöchentliche Serien (`appointment_series`, Regel `FREQ=WEEKLY;BYDAY=…`, Uhrzeit in Europe/Berlin). Daraus entstehen Zeitfenster (`appointment_slots`) für die nächsten 8 Wochen, ohne Ferientage. Nachgefüllt wird beim Anzeigen und im täglichen Lauf, unter Advisory-Lock und ohne Doppelte. Anlegen und Beenden darf, wer die Tagesliste führt (`appointment.day_list`), Ferien eintragen nur `school.settings.manage`.
+- **Buchen** (`appointment.book`): immer für eine Ausleihe (abholbereit → Abholen, ausgeliehen/überfällig → Zurückgeben) oder ein Ticket mit Gerät (offen → Zur Reparatur bringen, gelöst → Abholen). Plätze werden unter `for update` auf dem Zeitfenster geprüft (`SLOT_FULL`); je Ausleihe oder Ticket höchstens ein offener Termin.
+- **Tagesliste und Anwesenheit:** Die Geräteausgabe sieht je Tag alle Zeitfenster mit Buchungen und hakt „erschienen“ oder „nicht erschienen“ ab (Termin-Automat). Ein Zeitfenster oder Ferien abzusagen, sagt die Buchungen darin ab und schickt eine E-Mail.
+- **Erinnerung:** Am Vortag schickt der tägliche Lauf eine E-Mail (einmal je Termin).
+
 ## Erinnerungen und Benachrichtigungen
 
 - **Täglicher Lauf** (`LoanRemindersService`, gestartet von `LoanRemindersScheduler` ab `REMINDER_HOUR` Uhr): setzt aktive Ausleihen nach dem Rückgabedatum über den Automaten auf „überfällig“, erinnert die Ausleihenden (vor der Rückgabe und bei Verzug wiederholt), informiert nach einer Woche die Klassenleitung und schickt der Geräteausgabe eine Übersicht. Die Abstände stehen in den Schuleinstellungen (`reminders`), die Regeln in `decideReminders` (`libs/shared/domain`).
