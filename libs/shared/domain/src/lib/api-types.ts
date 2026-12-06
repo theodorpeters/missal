@@ -18,6 +18,8 @@ import type {
 } from './machines';
 import type { Permission, Scope } from './permissions';
 import type { AppointmentPurpose, Weekday } from './appointments';
+import type { ClassStaffKind } from './classes';
+import type { SchoolSettings } from './schemas';
 import type { SchoolRole } from './roles';
 import type {
   DamageCause,
@@ -54,6 +56,7 @@ export const ERROR_CODES = [
   'DEVICE_UNAVAILABLE',
   'DEVICE_ON_LOAN',
   'SLOT_FULL',
+  'TOO_LATE',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -554,4 +557,73 @@ export interface OfficeHoursResponse {
   holidays: HolidayItem[];
   canManageHolidays: boolean;
   locations: AppointmentLocation[];
+}
+
+// ---------------------------------------------------------------------------
+// Klassen, Eltern, Einstellungen
+
+export interface ClassStaffItem {
+  membershipId: string;
+  name: string;
+  kind: ClassStaffKind;
+}
+
+export interface ClassListItem {
+  id: string;
+  name: string;
+  schoolYear: string;
+  archived: boolean;
+  studentCount: number;
+  staff: ClassStaffItem[];
+}
+
+export interface ClassStudent {
+  membershipId: string;
+  name: string;
+  /** Benutzername bei Konten ohne E-Mail, sonst null. */
+  username: string | null;
+  requiresGuardianConsent: boolean;
+  guardians: { membershipId: string; name: string }[];
+}
+
+export interface ClassDetail extends ClassListItem {
+  students: ClassStudent[];
+}
+
+export interface ClassImportPreviewRow {
+  line: number;
+  givenName: string;
+  familyName: string;
+  className: string;
+  email: string | null;
+  minor: boolean;
+  /** create = Konto ohne E-Mail, invite = Einladung per E-Mail, existing = schon in der Klasse. */
+  action: 'create' | 'invite' | 'existing' | 'error';
+  username: string | null;
+  error: string | null;
+}
+
+export interface ClassImportPreview {
+  rows: ClassImportPreviewRow[];
+  newClasses: string[];
+  counts: Record<'create' | 'invite' | 'existing' | 'error', number>;
+}
+
+export interface ClassImportResult {
+  /** Neue Konten mit Startpasswort – wird nur dieses eine Mal angezeigt. */
+  accounts: {
+    name: string;
+    className: string;
+    username: string;
+    startPassword: string;
+  }[];
+  invited: number;
+  existing: number;
+  classesCreated: number;
+  loginUrl: string;
+}
+
+export interface SchoolSettingsResponse {
+  name: string;
+  settings: SchoolSettings;
 }
