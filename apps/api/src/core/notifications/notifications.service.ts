@@ -33,6 +33,9 @@ export interface NotificationPayload {
   /** Bei Nachrichten über eine andere Person, z. B. an die Klassenleitung. */
   aboutMembershipId?: string;
   count?: number;
+  ticketId?: string;
+  /** Lesbare Ticketnummer (#12). */
+  number?: number;
 }
 
 export interface NewNotification {
@@ -52,6 +55,8 @@ const MAIL_KEYS: Record<NotificationType, string> = {
   'loan.overdue': 'mail.loanOverdue',
   'loan.overdue_homeroom': 'mail.loanOverdueHomeroom',
   'loan.overdue_digest': 'mail.loanOverdueDigest',
+  'ticket.created': 'mail.ticketCreated',
+  'ticket.updated': 'mail.ticketUpdated',
 };
 
 /** Nach so vielen Fehlversuchen gilt eine E-Mail als gescheitert. */
@@ -213,15 +218,18 @@ export class NotificationsService {
     school: string,
     names: ReadonlyMap<string, string>,
   ): Record<string, string> {
-    const path = payload.loanId
-      ? `/loans/${payload.loanId}`
-      : '/loans?group=active';
+    const path = payload.ticketId
+      ? `/tickets/${payload.ticketId}`
+      : payload.loanId
+        ? `/loans/${payload.loanId}`
+        : '/loans?group=active';
     return {
       school,
       url: `${this.env.WEB_ORIGIN}${path}`,
       dueOn: payload.dueOn ? formatDate(payload.dueOn) : '',
       devices: payload.devices ?? '',
       count: String(payload.count ?? 0),
+      number: String(payload.number ?? ''),
       name: payload.aboutMembershipId
         ? (names.get(payload.aboutMembershipId) ?? '')
         : '',
