@@ -28,6 +28,7 @@ export const en: Translations = {
     range: '{{start}}–{{end}} of {{total}}',
   },
   nav: {
+    classes: 'Classes',
     dashboard: 'Home',
     devices: 'Devices',
     loans: 'Loans',
@@ -619,6 +620,112 @@ export const en: Translations = {
       purpose: 'This appointment does not fit.',
     },
   },
+  classes: {
+    title: 'Classes',
+    intro:
+      'Classes with students, form tutor and teachers. Link parents to their children here.',
+    new: 'New class',
+    name: 'Name',
+    schoolYear: 'School year',
+    create: 'Create',
+    showArchived: 'Show archived',
+    archived: 'archived',
+    empty: 'No classes yet.',
+    students: '{{count}} students',
+    importLink: 'Import class list',
+    staffKinds: { homeroom: 'Form tutor', teacher: 'Teacher' },
+    detail: {
+      students: 'Students',
+      noStudents: 'Nobody in this class yet.',
+      staff: 'Form tutor and teachers',
+      noStaff: 'Nobody assigned yet.',
+      addStudents: 'Add students',
+      addStaff: 'Add teacher',
+      search: 'Search name',
+      add: 'Add ({{count}})',
+      asKind: 'as',
+      remove: 'Remove {{name}}',
+      guardians: 'Parents',
+      noGuardians: 'none linked',
+      linkGuardian: 'Link a parent',
+      guardian: 'Parent',
+      link: 'Link',
+      unlink: 'Unlink {{name}}',
+      minor: 'minor',
+      edit: 'Edit',
+      save: 'Save',
+      archive: 'Archive',
+      unarchive: 'Activate again',
+      noGuardianAccounts:
+        'No parent accounts yet. Invite parents under “People”.',
+    },
+    import: {
+      title: 'Import class list',
+      intro:
+        'CSV file with the columns first name, last name, class and optionally e-mail and minor (yes/no, empty = yes). Separated by semicolon or comma.',
+      file: 'Choose CSV file',
+      preview: 'Check',
+      run: 'Import',
+      actions: {
+        create: 'Account without e-mail',
+        invite: 'Invitation by e-mail',
+        existing: 'already in the class',
+        error: 'Error',
+      },
+      counts:
+        '{{create}} new accounts, {{invite}} invitations, {{existing}} already there, {{error}} errors',
+      newClasses: 'New classes: {{names}}',
+      line: 'Line',
+      done: 'Done: {{created}} accounts created, {{invited}} invitations sent.',
+      credentials: 'Download sign-in details (CSV)',
+      credentialsHint:
+        'You can only see the start passwords now. Download the list and hand the sign-in details to the children, for example printed. They change the password at their first sign-in.',
+      missingColumns:
+        'Columns are missing: first name, last name and class are required.',
+      missingValue: 'First name, last name or class is missing.',
+      tooMany: 'At most 500 lines at once.',
+      columns: 'Name;Class;Username;Start password;Sign-in',
+    },
+    validation: {
+      schoolYear: 'Please enter it like this: 2026/27.',
+      nameTaken: 'This class already exists in that school year.',
+      role: {
+        student: 'Please choose students only.',
+        teacher: 'Please choose teachers only.',
+        guardian: 'Please choose an account with the parent role.',
+      },
+    },
+  },
+  schoolSettings: {
+    title: 'Settings',
+    intro: 'Settings for your school. They apply right away.',
+    save: 'Save',
+    saved: 'Saved.',
+    loans: {
+      title: 'Loans',
+      approvers: 'Who may approve loans?',
+      shortTermRequiresAgreement: 'Short loans need an agreement too',
+    },
+    reminders: {
+      title: 'Reminders',
+      daysBeforeDue: 'Remind this many days before the due date (e.g. “3, 1”)',
+      overdueRepeatDays: 'When overdue, remind every … days',
+      notifyHomeroomAfterDays:
+        'Inform the form tutor after … days overdue (0 = never)',
+    },
+    appointments: {
+      title: 'Appointments',
+      cutoff: 'Students book and cancel up to … hours before (0 = any time)',
+    },
+    privacy: {
+      title: 'Privacy',
+      contactName: 'Contact person',
+      contactEmail: 'Contact e-mail',
+      privacyPolicyUrl: 'Link to the privacy policy',
+      imprintUrl: 'Link to the imprint',
+    },
+    invalidDays: 'Please enter numbers from 0 to 60, separated by commas.',
+  },
   loans: {
     agreement: {
       download: 'Download agreement',
@@ -820,6 +927,8 @@ export const en: Translations = {
     DEVICE_ON_LOAN:
       'The device is still on loan. Take it back first, with “damage found” if it is damaged.',
     SLOT_FULL: 'This slot is fully booked by now. Please choose another one.',
+    TOO_LATE:
+      'It is too late for that. Please contact the device desk directly.',
     DEVICE_UNAVAILABLE: 'At least one device is not available right now.',
     INTERNAL: 'Something went wrong. Please try again in a moment.',
     NETWORK: 'No connection to the server.',
