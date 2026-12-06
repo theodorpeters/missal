@@ -12,7 +12,7 @@ Ziel: Missal deckt den Alltag der Geräteausgabe ab, sodass der Pilot an der Zie
 | 6   | **Gerätesätze:** Koffer und Ladewagen als Einheit ausleihen                                                                                   | fertig |
 | 7   | **Probleme (Tickets):** melden mit Foto, Kommentare, Reparatur setzt den Gerätestatus                                                         | fertig |
 | 8   | **Termine:** Sprechzeiten, Buchung, Tagesliste, Anwesenheit                                                                                   | fertig |
-| 9   | **Schule verwalten:** Klassen, Klassenlisten per CSV, Eltern verknüpfen, Einstellungsseite                                                    | offen  |
+| 9   | **Schule verwalten:** Klassen, Klassenlisten per CSV, Eltern verknüpfen, Einstellungsseite                                                    | fertig |
 
 ## Annahmen, solange Rückfragen offen sind
 

@@ -134,6 +134,13 @@ sequenceDiagram
 - **Tagesliste und Anwesenheit:** Die Geräteausgabe sieht je Tag alle Zeitfenster mit Buchungen und hakt „erschienen“ oder „nicht erschienen“ ab (Termin-Automat). Ein Zeitfenster oder Ferien abzusagen, sagt die Buchungen darin ab und schickt eine E-Mail.
 - **Erinnerung:** Am Vortag schickt der tägliche Lauf eine E-Mail (einmal je Termin).
 
+## Schulverwaltung
+
+- **Klassen** (`class.manage`, Schul-Admin): je Schuljahr („2026/27“, Wechsel am 1. August) ein Name einmal; archivieren statt löschen. Ein Kind ist pro Schuljahr in einer aktiven Klasse – wer neu eingeschrieben wird, verlässt die alte. Klassenleitung (`homeroom`) und Lehrkräfte (`teacher`) über `class_staff`.
+- **Eltern** (`guardian.manage`): ein Konto mit der Rolle Elternteil wird mit einem Kind verknüpft (`guardian_links`); daraus folgen die Rechte mit Reichweite „children“. Eltern ohne Konto werden unter „Personen“ eingeladen und danach verknüpft.
+- **Klassenliste per CSV** (`user.import`): Vorname, Nachname, Klasse, optional E-Mail und minderjährig. Erst Vorschau, dann Import. Ohne E-Mail entsteht ein Konto mit Benutzername (`vorname.nachname`, bei Bedarf mit Zahl) und Startpasswort, das nur einmal angezeigt und als CSV heruntergeladen wird; mit E-Mail eine Einladung. Gleichnamige in derselben Klasse werden übersprungen, fehlende Klassen angelegt.
+- **Einstellungen** (`school.settings.manage`): `schools.settings` nach `schoolSettingsSchema` (unbekannte Felder werden abgelehnt). Die Seite bearbeitet, was schon wirkt: wer genehmigt, Vertrag bei kurzen Ausleihen, Erinnerungen, Frist für Termine, Datenschutz-Kontakt. Löschfristen bleiben offen, bis die Schule entschieden hat.
+
 ## Erinnerungen und Benachrichtigungen
 
 - **Täglicher Lauf** (`LoanRemindersService`, gestartet von `LoanRemindersScheduler` ab `REMINDER_HOUR` Uhr): setzt aktive Ausleihen nach dem Rückgabedatum über den Automaten auf „überfällig“, erinnert die Ausleihenden (vor der Rückgabe und bei Verzug wiederholt), informiert nach einer Woche die Klassenleitung und schickt der Geräteausgabe eine Übersicht. Die Abstände stehen in den Schuleinstellungen (`reminders`), die Regeln in `decideReminders` (`libs/shared/domain`).
