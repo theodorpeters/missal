@@ -11,6 +11,7 @@ import {
   memberships,
   notifications,
   schoolHolidays,
+  schools,
   tickets,
   users,
   type Transaction,
@@ -37,6 +38,7 @@ import {
   type HolidayInput,
   type MyAppointmentsResponse,
   type OfficeHoursResponse,
+  type SchoolSettings,
   type SeriesInput,
 } from '@missal/domain';
 import {
@@ -241,6 +243,7 @@ export class AppointmentsService {
         .for('update');
       if (!slot || slot.cancelledAt || slot.startsAt <= new Date())
         throw new ApiException('NOT_FOUND');
+      if (!staff) await this.assertBeforeCutoff(tx, slot.startsAt);
 
       // Wofür? Ausleihe der Person oder ihr Ticket; Personal bucht für andere.
       let attendee: string;
@@ -317,6 +320,25 @@ export class AppointmentsService {
     });
   }
 
+  /**
+   * Schüler buchen und sagen ab bis zu n Stunden vorher (Einstellung der Schule,
+   * `appointments.selfServiceCutoffHours`, Standard 0). Danach nur die Ausgabe.
+   */
+  private async assertBeforeCutoff(
+    tx: Transaction,
+    startsAt: Date,
+  ): Promise<void> {
+    const [school] = await tx
+      .select({ settings: schools.settings })
+      .from(schools);
+    const hours =
+      (school?.settings as SchoolSettings | null)?.appointments
+        ?.selfServiceCutoffHours ?? 0;
+    if (startsAt.getTime() - Date.now() < hours * 3_600_000) {
+      throw new ApiException('TOO_LATE');
+    }
+  }
+
   private async assertFree(tx: Transaction, slot: SlotRow): Promise<void> {
     const [{ n } = { n: 0 }] = await tx
       .select({ n: count() })
@@ -347,6 +369,13 @@ export class AppointmentsService {
         a?.attendeeMembershipId === ctx.membershipId ||
         a?.bookedByMembershipId === ctx.membershipId;
       if (!a || (!staff && !own)) throw new ApiException('NOT_FOUND');
+      if (!staff) {
+        const [slot] = await tx
+          .select({ startsAt: appointmentSlots.startsAt })
+          .from(appointmentSlots)
+          .where(eq(appointmentSlots.id, a.slotId));
+        if (slot) await this.assertBeforeCutoff(tx, slot.startsAt);
+      }
       const actor = { kind: 'user' as const, permissions: ctx.permissions };
       const next = transition(appointmentMachine, a.status, 'cancel', actor);
       await tx
