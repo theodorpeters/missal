@@ -9,6 +9,8 @@ export const NOTIFICATION_TYPES = [
   'loan.overdue',
   'loan.overdue_homeroom',
   'loan.overdue_digest',
+  'ticket.created',
+  'ticket.updated',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

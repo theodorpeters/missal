@@ -320,7 +320,7 @@ export const deviceMachine = defineMachine<DeviceState, DeviceEvent>({
       from: ['available', 'in_repair'],
       event: 'mark_defective',
       to: 'defective',
-      by: ['device.manage'],
+      by: ['device.manage', 'system'],
     },
     {
       from: ['available', 'loaned', 'reserved'],
