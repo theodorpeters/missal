@@ -11,6 +11,7 @@ function setup() {
       overdue: 0,
       homeroom: 0,
       digests: 0,
+      appointments: 0,
     }),
     deliverAll: vi.fn().mockResolvedValue(undefined),
   };
