@@ -10,7 +10,7 @@ Ziel: Missal deckt den Alltag der Geräteausgabe ab, sodass der Pilot an der Zie
 | 4   | **Überfällige Ausleihen:** täglicher Lauf, Hinweise per E-Mail an Ausleihende und Geräteausgabe                                               | fertig |
 | 5   | **Vertrag und Unterschrift:** Vorlage der Schule, Unterschrift am Bildschirm, Eltern bei Minderjährigen, Papier-Scan als Alternative (Garage) | fertig |
 | 6   | **Gerätesätze:** Koffer und Ladewagen als Einheit ausleihen                                                                                   | fertig |
-| 7   | **Probleme (Tickets):** melden mit Foto, Kommentare, Reparatur setzt den Gerätestatus                                                         | offen  |
+| 7   | **Probleme (Tickets):** melden mit Foto, Kommentare, Reparatur setzt den Gerätestatus                                                         | fertig |
 | 8   | **Termine:** Sprechzeiten, Buchung, Tagesliste, Anwesenheit                                                                                   | offen  |
 | 9   | **Schule verwalten:** Klassen, Klassenlisten per CSV, Eltern verknüpfen, Einstellungsseite                                                    | offen  |
 
