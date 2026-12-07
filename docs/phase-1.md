@@ -20,4 +20,4 @@ Ziel: Missal deckt den Alltag der Geräteausgabe ab, sodass der Pilot an der Zie
 - **Unterschrift (Rückfrage 7, entschieden):** Eine am Bildschirm gezeichnete Unterschrift reicht. Hat die Schule eine Vertragsvorlage veröffentlicht, brauchen Dauerausleihen einen Vertrag, kurze nur mit `shortTermRequiresAgreement`. Eltern unterschreiben mit eigenem Konto, vor Ort am Gerät der Ausgabe oder ohne Konto über einen Link, den die Geräteausgabe erstellt (entschieden).
 - **Lehrkräfte (entschieden):** Sie sehen Personen, Geräte, Ausleihen und Meldungen der ganzen Schule; ihre Startseite zeigt weiter die Geräte ihrer Klassen. Eine Schule kann sie auf ihre Klassen beschränken.
 - **Gerätesätze (entschieden):** Die Geräteausgabe legt Sätze an und ändert sie.
-- **Löschfristen:** noch keine automatischen Löschungen; das Audit-Log und abgeschlossene Ausleihen bleiben vorerst erhalten.
+- **Löschfristen (umgesetzt, Bestätigung durch die Datenschutzbeauftragte offen):** täglicher Lauf mit Standardwerten nach DSGVO, SchDSV und § 606 BGB, siehe [loeschfristen.md](loeschfristen.md).

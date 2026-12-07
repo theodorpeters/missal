@@ -71,7 +71,7 @@ Noch nicht entschieden, also nicht „einfach festlegen“, sondern nachfragen:
 
 - Entschieden: Eine am Bildschirm gezeichnete Unterschrift reicht, und Eltern ohne Konto dürfen über einen Link unterschreiben (`signing_links`).
 - Wer genehmigt Ausleihen (Schul-Admin, Geräteausgabe, Klassenleitung)? Derzeit Einstellung pro Schule, Standard: Schul-Admin.
-- Löschfristen für Ausleihen, Tickets, Audit-Log und inaktive Konten (Datenschutzbeauftragte/r).
+- Löschfristen: Standardwerte nach DSGVO, hessischer SchDSV und § 606 BGB, je Schule einstellbar ([docs/loeschfristen.md](docs/loeschfristen.md)). Die Datenschutzbeauftragte der Schule sollte sie bestätigen.
 - Entschieden: Lehrkräfte sehen die ganze Schule (`people.teacherScope`, Standard `school`). Stellt eine Schule `class` ein, gelten Klassenleitung und Unterrichtende als „eigene Klassen“.
 - Entschieden: Die Geräteausgabe verwaltet Gerätesätze (`device_set.manage`).
 
