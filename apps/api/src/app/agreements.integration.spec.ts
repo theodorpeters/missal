@@ -127,9 +127,17 @@ describe('Unterschrift: volljährig, selbst', () => {
     expect(a.text).toContain('bis auf Weiteres');
     expect(a.text).toMatch(/- \S+: .+, Seriennummer \S+/);
     expect(a.signers).toEqual([
-      { role: 'borrower', name: null, signedAt: null, method: null },
+      {
+        role: 'borrower',
+        name: null,
+        signedAt: null,
+        method: null,
+        viaLink: false,
+      },
     ]);
     expect(a.canSign).toBe(false);
+    // Volljährig: kein Elternteil, also auch kein Link.
+    expect(a.canCreateLink).toBe(false);
     expect(a.inPerson).toEqual([
       expect.objectContaining({ role: 'borrower', name: 'Sam Schüler' }),
     ]);
@@ -255,6 +263,170 @@ describe('Unterschrift: minderjährig, mit Elternteil', () => {
     });
     expect(res.body.status).toBe('ready_for_pickup');
     expect(res.body.agreement.status).toBe('completed');
+  });
+});
+
+describe('Link für Eltern ohne Konto', () => {
+  let loan: {
+    id: string;
+    body: LoanDetail & { agreement: NonNullable<LoanDetail['agreement']> };
+  };
+  let childId: string;
+  let token: string;
+  const guest = () => new Client(t.app);
+
+  beforeAll(async () => {
+    const members = (await admin.get('/api/school/members')).body as {
+      membershipId: string;
+      givenName: string;
+      roles: string[];
+      classes: string[];
+    }[];
+    // Alle außer der 10a sind in den Demo-Daten minderjährig.
+    const child = members.find(
+      (m) =>
+        m.roles.includes('student') &&
+        m.givenName !== 'Max' &&
+        m.classes.length > 0 &&
+        !m.classes.includes('10a'),
+    );
+    if (!child) throw new Error('Kein minderjähriges Kind in den Demo-Daten');
+    childId = child.membershipId;
+    loan = await assigned(admin, { borrowerMembershipId: childId });
+    expect(loan.body.agreement.canCreateLink).toBe(true);
+  });
+
+  it('nur die Geräteausgabe erstellt Links', async () => {
+    const res = await student.post(
+      `/api/school/loans/${loan.id}/agreement/links`,
+      { name: 'Jemand' },
+    );
+    expect(res.status).toBe(403);
+    const invalid = await issuer.post(
+      `/api/school/loans/${loan.id}/agreement/links`,
+      { name: ' ', email: 'kein-mail' },
+    );
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.fields).toMatchObject({
+      name: 'validation.required',
+      email: 'validation.email',
+    });
+  });
+
+  it('erstellt einen Link und schickt ihn per E-Mail', async () => {
+    const res = await issuer.post(
+      `/api/school/loans/${loan.id}/agreement/links`,
+      { name: 'Erika Beispiel', email: 'Erika@Example.test' },
+    );
+    expect(res.status).toBe(201);
+    expect(res.body.mailed).toBe(true);
+    expect(res.body.url).toMatch(/\/sign\/[A-Za-z0-9_-]{43}$/);
+    token = res.body.url.split('/sign/')[1];
+    const mail = t.mail.outbox.find((m) => m.to === 'erika@example.test');
+    expect(mail?.subject).toBe('Leihvertrag zum Unterschreiben');
+    expect(mail?.text).toContain(res.body.url);
+
+    const detail = await issuer.get(`/api/school/loans/${loan.id}`);
+    expect(detail.body.agreement.links).toEqual([
+      expect.objectContaining({
+        name: 'Erika Beispiel',
+        email: 'erika@example.test',
+        usedAt: null,
+        revokedAt: null,
+      }),
+    ]);
+    // Wer unterschreibt, sieht die Links nicht.
+    const own = await guardian.get(`/api/school/loans/${loan.id}`);
+    expect(own.status).toBe(404);
+  });
+
+  it('zurückgezogene Links gelten nicht mehr', async () => {
+    const res = await issuer.post(
+      `/api/school/loans/${loan.id}/agreement/links`,
+      { name: 'Zweiter Versuch' },
+    );
+    expect(res.body.mailed).toBe(false);
+    const second = res.body.url.split('/sign/')[1];
+    expect((await guest().get(`/api/sign/${second}`)).status).toBe(200);
+    const revoked = await issuer.delete(
+      `/api/school/loans/${loan.id}/agreement/links/${res.body.link.id}`,
+    );
+    expect(revoked.status).toBe(200);
+    expect((await guest().get(`/api/sign/${second}`)).status).toBe(404);
+    expect(
+      (
+        await issuer.delete(
+          `/api/school/loans/${loan.id}/agreement/links/${res.body.link.id}`,
+        )
+      ).status,
+    ).toBe(404);
+  });
+
+  it('zeigt den Vertrag ohne Anmeldung, falsche Tokens nicht', async () => {
+    const res = await guest().get(`/api/sign/${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      school: expect.any(String),
+      recipientName: 'Erika Beispiel',
+      contentSha256: loan.body.agreement.contentSha256,
+    });
+    expect(res.body.text).toContain(res.body.borrowerName);
+    expect((await guest().get('/api/sign/kurz')).status).toBe(404);
+    expect((await guest().get(`/api/sign/${'x'.repeat(43)}`)).status).toBe(404);
+  });
+
+  it('verlangt Bestätigung und Namen', async () => {
+    const res = await guest().post(`/api/sign/${token}`, {
+      contentSha256: loan.body.agreement.contentSha256,
+      image: PNG,
+      signerName: '',
+      confirmed: false,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.fields).toMatchObject({
+      signerName: 'validation.required',
+      confirmed: 'agreements.validation.confirm',
+    });
+  });
+
+  it('die Unterschrift über den Link zählt als Elternteil, einmal', async () => {
+    const body = {
+      contentSha256: loan.body.agreement.contentSha256,
+      image: PNG,
+      signerName: 'Erika Beispiel',
+      confirmed: true,
+    };
+    expect((await guest().post(`/api/sign/${token}`, body)).status).toBe(204);
+    expect((await guest().post(`/api/sign/${token}`, body)).status).toBe(404);
+    expect((await guest().get(`/api/sign/${token}`)).status).toBe(404);
+
+    const detail = await issuer.get(`/api/school/loans/${loan.id}`);
+    expect(detail.body.status).toBe('awaiting_signature');
+    expect(detail.body.agreement.canCreateLink).toBe(false);
+    expect(detail.body.agreement.signers[1]).toMatchObject({
+      role: 'guardian',
+      name: 'Erika Beispiel',
+      method: 'drawn',
+      viaLink: true,
+    });
+    const again = await issuer.post(
+      `/api/school/loans/${loan.id}/agreement/links`,
+      { name: 'Noch einer' },
+    );
+    expect(again.status).toBe(409);
+  });
+
+  it('mit dem Kind vor Ort ist der Vertrag komplett', async () => {
+    const view = await issuer.get(`/api/school/loans/${loan.id}`);
+    const res = await issuer.post(`/api/school/loans/${loan.id}/sign`, {
+      contentSha256: view.body.agreement.contentSha256,
+      image: PNG,
+      signerMembershipId: childId,
+    });
+    expect(res.body.status).toBe('ready_for_pickup');
+    expect(res.body.agreement.status).toBe('completed');
+    const pdf = await issuer.get(`/api/school/loans/${loan.id}/agreement`);
+    expect(pdf.status).toBe(200);
   });
 });
 

@@ -6,7 +6,9 @@ const SCHOOL = 'beispielschule-demo.test';
 
 /** Zeichnet eine Zickzack-Linie ins Unterschriftenfeld. */
 async function drawSignature(page: Page): Promise<void> {
-  const box = await page.getByTestId('signature-pad').boundingBox();
+  const pad = page.getByTestId('signature-pad');
+  await pad.scrollIntoViewIfNeeded();
+  const box = await pad.boundingBox();
   if (!box) throw new Error('Unterschriftenfeld nicht sichtbar');
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + 30, y);
@@ -134,6 +136,85 @@ test.describe.serial('Leihvertrag im Browser', () => {
     await page.getByRole('button', { name: 'Vertrag herunterladen' }).click();
     expect((await download).suggestedFilename()).toMatch(
       /^leihvertrag-[0-9a-f]{8}\.pdf$/,
+    );
+  });
+
+  test('Eltern ohne Konto unterschreiben über einen Link', async ({
+    browser,
+    page: desk,
+  }) => {
+    // Admin beantragt für Max (minderjährig) und genehmigt.
+    const admin = await browser.newPage();
+    await signInAdmin(admin, `admin@${SCHOOL}`);
+    await admin.goto('/loans/new');
+    await admin.getByRole('combobox', { name: 'Für wen?' }).click();
+    await admin.getByRole('option', { name: /Max Muster/ }).click();
+    await admin.getByRole('combobox', { name: 'Welche Art Gerät?' }).click();
+    await admin.getByRole('option', { name: 'Tablet' }).click();
+    await admin.getByRole('button', { name: 'Antrag stellen' }).click();
+    await expect(admin.getByTestId('loan-status')).toHaveText('Beantragt');
+    const path = new URL(admin.url()).pathname;
+    await admin.getByRole('button', { name: 'Genehmigen' }).click();
+    await admin.getByRole('button', { name: 'Bestätigen' }).click();
+    await expect(admin.getByTestId('loan-status')).toHaveText('Genehmigt');
+    await admin.close();
+
+    // Geräteausgabe weist zu und erstellt den Link.
+    await signInWithEmail(desk, `ausgabe@${SCHOOL}`, DEMO_PASSWORD);
+    await expect(desk.getByTestId('school-name')).toBeVisible();
+    await desk.goto(path);
+    await desk.getByRole('button', { name: 'Gerät zuweisen' }).click();
+    await desk
+      .getByTestId('device-candidates')
+      .getByRole('checkbox')
+      .first()
+      .check();
+    await desk.getByRole('button', { name: 'Zuweisen (1)' }).click();
+    await expect(desk.getByTestId('loan-status')).toHaveText(
+      'Wartet auf Unterschrift',
+    );
+    await desk.getByLabel('Name des Elternteils').fill('Erika Beispiel');
+    await desk.getByRole('button', { name: 'Link erstellen' }).click();
+    const url = await desk.getByTestId('sign-link-url').inputValue();
+    expect(url).toMatch(/\/sign\/[A-Za-z0-9_-]{43}$/);
+    await expect(desk.getByTestId('sign-links')).toContainText(
+      'Für Erika Beispiel, gültig bis',
+    );
+    await expectNoSeriousViolations(desk);
+
+    // Ohne Anmeldung, in einem eigenen Browser-Kontext.
+    const guestContext = await browser.newContext();
+    const guest = await guestContext.newPage();
+    await guest.goto(new URL(url).pathname);
+    await expect(
+      guest.getByRole('heading', {
+        level: 1,
+        name: 'Leihvertrag unterschreiben',
+      }),
+    ).toBeVisible();
+    await expect(guest.getByTestId('agreement-text')).toContainText(
+      'Max Muster',
+    );
+    await guest.getByLabel('Dein Name').fill('Erika Beispiel');
+    await guest.getByTestId('sign-link-confirm').getByRole('checkbox').check();
+    await drawSignature(guest);
+    await expectNoSeriousViolations(guest);
+    await guest.getByRole('button', { name: 'Unterschreiben' }).click();
+    await expect(guest.getByTestId('sign-link-done')).toBeVisible();
+    // Ein zweites Mal geht es nicht.
+    await guest.reload();
+    await expect(guest.getByTestId('sign-link-invalid')).toBeVisible();
+    await guestContext.close();
+
+    await desk.reload();
+    await expect(desk.getByTestId('agreement-signers')).toContainText(
+      'unterschrieben von Erika Beispiel',
+    );
+    await expect(desk.getByTestId('agreement-signers')).toContainText(
+      '(per Link)',
+    );
+    await expect(desk.getByTestId('sign-links')).toContainText(
+      'Für Erika Beispiel, benutzt am',
     );
   });
 });
