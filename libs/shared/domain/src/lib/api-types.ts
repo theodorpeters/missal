@@ -9,9 +9,21 @@ import type {
   ManualDeviceEvent,
 } from './inventory';
 import type { LoanKind, LoanStatusGroup } from './loans';
-import type { DeviceState, LoanEvent, LoanState } from './machines';
+import type {
+  DeviceState,
+  LoanEvent,
+  LoanState,
+  TicketState,
+} from './machines';
 import type { Permission, Scope } from './permissions';
 import type { SchoolRole } from './roles';
+import type {
+  DamageCause,
+  TicketAction,
+  TicketCategory,
+  TicketPriority,
+  TicketWaitingReason,
+} from './tickets';
 
 /**
  * Fehlercodes, die die API zurückgibt. Das Frontend übersetzt sie über
@@ -38,6 +50,7 @@ export const ERROR_CODES = [
   'IN_USE',
   'STALE',
   'DEVICE_UNAVAILABLE',
+  'DEVICE_ON_LOAN',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -368,4 +381,86 @@ export interface AgreementTemplateOverview {
     publishedAt: string | null;
     retiredAt: string | null;
   }[];
+}
+
+// ---------------------------------------------------------------------------
+// Tickets (Problemmeldungen)
+
+export interface TicketPerson {
+  membershipId: string;
+  name: string;
+}
+
+export interface TicketListItem {
+  id: string;
+  /** Lesbare Nummer pro Schule (#12). */
+  number: number;
+  title: string;
+  category: TicketCategory;
+  priority: TicketPriority;
+  status: TicketState;
+  device: { id: string; inventoryNumber: string; model: string } | null;
+  reporter: TicketPerson;
+  assignee: TicketPerson | null;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface TicketListResponse {
+  items: TicketListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  groupCounts: Record<'open' | 'done' | 'all', number>;
+}
+
+export interface TicketComment {
+  id: string;
+  /** null = Systemnachricht (z. B. Statuswechsel). */
+  author: TicketPerson | null;
+  body: string;
+  internal: boolean;
+  createdAt: string;
+}
+
+export interface TicketPhoto {
+  id: string;
+  fileName: string;
+  createdAt: string;
+}
+
+export interface TicketDetail extends TicketListItem {
+  description: string | null;
+  canStillWork: boolean | null;
+  waitingReason: TicketWaitingReason | null;
+  damageCause: DamageCause | null;
+  externalVendor: string | null;
+  externalReference: string | null;
+  costCents: number | null;
+  isWarrantyCase: boolean | null;
+  resolvedAt: string | null;
+  closedAt: string | null;
+  loanId: string | null;
+  comments: TicketComment[];
+  photos: TicketPhoto[];
+  /** Schritte, die die angemeldete Person jetzt auslösen darf. */
+  actions: TicketAction[];
+  can: {
+    comment: boolean;
+    internal: boolean;
+    addPhoto: boolean;
+    damageCause: boolean;
+  };
+  /** Personal, dem das Ticket zugewiesen werden kann (nur für `ticket.manage`). */
+  staff: TicketPerson[];
+  /** Statuswechsel aus dem Audit-Log. */
+  history: { id: string; at: string; action: string; actor: string | null }[];
+}
+
+/** Gerät, zu dem die angemeldete Person ein Problem melden darf. */
+export interface ReportableDevice {
+  id: string;
+  inventoryNumber: string;
+  model: string;
 }

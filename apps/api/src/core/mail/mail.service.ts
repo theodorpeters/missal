@@ -71,7 +71,7 @@ export class MailService {
     const lang: Language = isLanguage(language) ? language : 'de';
     const mail: SentMail = {
       to,
-      subject: translate(lang, `${key}.subject`),
+      subject: translate(lang, `${key}.subject`, params),
       text: `${translate(lang, `${key}.body`, params)}\n\n--\n${translate(lang, 'mail.footer')}`,
     };
     if (this.env.MAIL_TRANSPORT === 'memory') {

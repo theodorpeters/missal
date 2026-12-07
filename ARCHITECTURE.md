@@ -119,6 +119,14 @@ sequenceDiagram
 - **PDF und Papier:** Sind alle Unterschriften da, wird der Vertrag als PDF (pdf-lib, Helvetica) unter `schools/<id>/agreements/<id>/agreement.pdf` abgelegt und ändert sich nicht mehr. Vorher gibt `GET /loans/:id/agreement` einen Entwurf zum Ausdrucken. Alternativ lädt die Geräteausgabe einen Scan des unterschriebenen Papiervertrags hoch (Recht `agreement.upload_paper`, PDF, JPEG oder PNG bis 10 MB, Typ an den ersten Bytes erkannt); er ersetzt die fehlenden Unterschriften und ist dann die Vertragsdatei.
 - **Bild der Unterschrift:** PNG, höchstens 60 KB, im Objektspeicher unter `schools/<id>/signatures/…` (`StorageService`, lokal Garage, in Tests im Speicher).
 
+## Problemmeldungen (Tickets)
+
+- **Melden:** wer `ticket.create` hat; Schüler und Lehrkräfte nur zu Geräten, die sie (oder ihre Klasse) gerade ausgeliehen haben, das Personal zu jedem Gerät. Jede Schule zählt eigene Nummern (#1, #2 …, vergeben unter Advisory-Lock). Neue Meldungen gehen per E-Mail an die Geräteausgabe.
+- **Sehen:** nach Reichweite von `ticket.view` (eigene, Klasse, Schule). Interne Notizen nur mit `ticket.internal`; die meldende Person sieht sie nie.
+- **Bearbeiten:** nur über den Ticket-Automaten (`POST /tickets/:id/actions`, Body mit `event`). Meldende dürfen ihr gelöstes Ticket schließen oder wieder öffnen, alles andere braucht `ticket.manage`; die Ursache (`damage_cause`) setzt nur der Schul-Admin. Antwortet die meldende Person, während das Ticket auf sie wartet, geht es von selbst zurück in die Prüfung.
+- **Gerätestatus:** „Reparatur starten“ setzt das Gerät auf „in Reparatur“ (geht nicht, solange es ausgeliehen ist: `DEVICE_ON_LOAN`); „gelöst“ aus der Reparatur setzt es auf verfügbar oder defekt. Rückgabe mit „Schaden festgestellt“ legt je Gerät automatisch ein Ticket mit Bezug zur Ausleihe an.
+- **Fotos:** bis zu 5 je Ticket, JPEG/PNG/WebP/HEIC bis 10 MB. Sie werden mit sharp gedreht, auf höchstens 2000 px verkleinert und als JPEG **ohne Metadaten** (Standort, Kamera) gespeichert; geladen werden sie nur über die API nach Rechteprüfung.
+
 ## Erinnerungen und Benachrichtigungen
 
 - **Täglicher Lauf** (`LoanRemindersService`, gestartet von `LoanRemindersScheduler` ab `REMINDER_HOUR` Uhr): setzt aktive Ausleihen nach dem Rückgabedatum über den Automaten auf „überfällig“, erinnert die Ausleihenden (vor der Rückgabe und bei Verzug wiederholt), informiert nach einer Woche die Klassenleitung und schickt der Geräteausgabe eine Übersicht. Die Abstände stehen in den Schuleinstellungen (`reminders`), die Regeln in `decideReminders` (`libs/shared/domain`).

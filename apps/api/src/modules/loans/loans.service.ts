@@ -48,10 +48,12 @@ import {
   isNull,
   type SQL,
 } from 'drizzle-orm';
+import { translate } from '@missal/i18n';
 import { AuditService } from '../../core/audit/audit.service';
 import type { SchoolContext } from '../../core/context/request-context';
 import { TenantDb } from '../../core/database/tenant-db.service';
 import { ApiException } from '../../core/errors/api-exception';
+import { TicketsService } from '../tickets/tickets.service';
 import { AgreementsService, type AgreementFile } from './agreements.service';
 
 type LoanRow = typeof loans.$inferSelect;
@@ -96,6 +98,7 @@ export class LoansService {
     private readonly tenantDb: TenantDb,
     private readonly audit: AuditService,
     private readonly agreements: AgreementsService,
+    private readonly tickets: TicketsService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -786,7 +789,18 @@ export class LoansService {
           .where(
             and(eq(loanItems.loanId, loan.id), isNull(loanItems.releasedAt)),
           );
-        if (input.damageFound) return { returnedAt: now };
+        if (input.damageFound) {
+          // Schadensfall: je Gerät ein Ticket, damit die Reparatur nachverfolgt wird.
+          await this.tickets.createForDamagedReturn(
+            tx,
+            ctx,
+            loan.id,
+            deviceIds,
+            translate('de', 'tickets.damageOnReturn'),
+            input.notes ?? null,
+          );
+          return { returnedAt: now };
+        }
         // Kein Schaden: gleich abschließen (Übergang „close“ als System).
         transition(loanMachine, 'returned', 'close', SYSTEM);
         return { returnedAt: now, closedAt: now, status: 'closed' as const };
