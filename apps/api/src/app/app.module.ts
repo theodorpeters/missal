@@ -18,6 +18,8 @@ import {
 } from '../modules/inventory/inventory.controller';
 import { InventoryService } from '../modules/inventory/inventory.service';
 import { QrController } from '../modules/inventory/qr.controller';
+import { AppointmentsController } from '../modules/appointments/appointments.controller';
+import { AppointmentsService } from '../modules/appointments/appointments.service';
 import { TicketsController } from '../modules/tickets/tickets.controller';
 import { TicketsService } from '../modules/tickets/tickets.service';
 import { DeviceSetsController } from '../modules/inventory/device-sets.controller';
@@ -73,6 +75,7 @@ import { SchoolController } from '../modules/school/school.controller';
     LoansController,
     DeviceSetsController,
     TicketsController,
+    AppointmentsController,
     AgreementTemplatesController,
   ],
   providers: [
@@ -83,6 +86,7 @@ import { SchoolController } from '../modules/school/school.controller';
     LoansService,
     DeviceSetsService,
     TicketsService,
+    AppointmentsService,
     AgreementsService,
     LoanRemindersService,
     LoanRemindersScheduler,

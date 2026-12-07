@@ -36,6 +36,11 @@ export interface NotificationPayload {
   ticketId?: string;
   /** Lesbare Ticketnummer (#12). */
   number?: number;
+  appointmentId?: string;
+  /** Beginn eines Termins (ISO). */
+  startsAt?: string;
+  /** Ort eines Termins. */
+  place?: string;
 }
 
 export interface NewNotification {
@@ -57,6 +62,8 @@ const MAIL_KEYS: Record<NotificationType, string> = {
   'loan.overdue_digest': 'mail.loanOverdueDigest',
   'ticket.created': 'mail.ticketCreated',
   'ticket.updated': 'mail.ticketUpdated',
+  'appointment.reminder': 'mail.appointmentReminder',
+  'appointment.cancelled': 'mail.appointmentCancelled',
 };
 
 /** Nach so vielen Fehlversuchen gilt eine E-Mail als gescheitert. */
@@ -218,11 +225,13 @@ export class NotificationsService {
     school: string,
     names: ReadonlyMap<string, string>,
   ): Record<string, string> {
-    const path = payload.ticketId
-      ? `/tickets/${payload.ticketId}`
-      : payload.loanId
-        ? `/loans/${payload.loanId}`
-        : '/loans?group=active';
+    const path = payload.appointmentId
+      ? '/appointments'
+      : payload.ticketId
+        ? `/tickets/${payload.ticketId}`
+        : payload.loanId
+          ? `/loans/${payload.loanId}`
+          : '/loans?group=active';
     return {
       school,
       url: `${this.env.WEB_ORIGIN}${path}`,
@@ -230,6 +239,8 @@ export class NotificationsService {
       devices: payload.devices ?? '',
       count: String(payload.count ?? 0),
       number: String(payload.number ?? ''),
+      when: payload.startsAt ? formatDateTimeBerlin(payload.startsAt) : '',
+      place: payload.place ?? '',
       name: payload.aboutMembershipId
         ? (names.get(payload.aboutMembershipId) ?? '')
         : '',
@@ -259,4 +270,16 @@ export class NotificationsService {
       .set(fields)
       .where(eq(notificationDeliveries.id, id));
   }
+}
+
+/** ISO-Zeitpunkt → „TT.MM.JJJJ, HH:MM“ in Europe/Berlin. */
+function formatDateTimeBerlin(iso: string): string {
+  return new Intl.DateTimeFormat('de-DE', {
+    timeZone: 'Europe/Berlin',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
 }

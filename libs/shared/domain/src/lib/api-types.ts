@@ -10,12 +10,14 @@ import type {
 } from './inventory';
 import type { LoanKind, LoanStatusGroup } from './loans';
 import type {
+  AppointmentState,
   DeviceState,
   LoanEvent,
   LoanState,
   TicketState,
 } from './machines';
 import type { Permission, Scope } from './permissions';
+import type { AppointmentPurpose, Weekday } from './appointments';
 import type { SchoolRole } from './roles';
 import type {
   DamageCause,
@@ -51,6 +53,7 @@ export const ERROR_CODES = [
   'STALE',
   'DEVICE_UNAVAILABLE',
   'DEVICE_ON_LOAN',
+  'SLOT_FULL',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -463,4 +466,92 @@ export interface ReportableDevice {
   id: string;
   inventoryNumber: string;
   model: string;
+}
+
+// ---------------------------------------------------------------------------
+// Termine
+
+export interface AppointmentLocation {
+  id: string;
+  name: string;
+}
+
+export interface AppointmentSlotItem {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  purpose: AppointmentPurpose;
+  location: AppointmentLocation;
+  capacity: number;
+  /** Noch freie Plätze. */
+  free: number;
+}
+
+export interface AppointmentItem {
+  id: string;
+  status: AppointmentState;
+  purpose: AppointmentPurpose;
+  startsAt: string;
+  endsAt: string;
+  location: AppointmentLocation;
+  attendee: { membershipId: string; name: string };
+  loanId: string | null;
+  ticketId: string | null;
+  /** Kurz, worum es geht: Inventarnummern oder Ticketnummer und Titel. */
+  subject: string;
+}
+
+/** Wofür die angemeldete Person gerade einen Termin buchen kann. */
+export interface AppointmentSubject {
+  kind: 'loan' | 'ticket';
+  id: string;
+  purpose: AppointmentPurpose;
+  subject: string;
+}
+
+export interface MyAppointmentsResponse {
+  upcoming: AppointmentItem[];
+  subjects: AppointmentSubject[];
+}
+
+export interface DayListSlot {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  purpose: AppointmentPurpose;
+  location: AppointmentLocation;
+  capacity: number;
+  cancelled: boolean;
+  appointments: AppointmentItem[];
+}
+
+export interface DayListResponse {
+  date: string;
+  slots: DayListSlot[];
+}
+
+export interface SeriesItem {
+  id: string;
+  purpose: AppointmentPurpose;
+  location: AppointmentLocation;
+  weekdays: Weekday[];
+  startTime: string;
+  durationMinutes: number;
+  capacity: number;
+  validFrom: string;
+  validUntil: string | null;
+}
+
+export interface HolidayItem {
+  id: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface OfficeHoursResponse {
+  series: SeriesItem[];
+  holidays: HolidayItem[];
+  canManageHolidays: boolean;
+  locations: AppointmentLocation[];
 }

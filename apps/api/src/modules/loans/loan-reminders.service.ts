@@ -27,6 +27,7 @@ import {
 } from '@missal/domain';
 import { and, eq, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import { AuditService } from '../../core/audit/audit.service';
+import { AppointmentsService } from '../appointments/appointments.service';
 import { PLATFORM_DB } from '../../core/database/tokens';
 import { TenantDb } from '../../core/database/tenant-db.service';
 import {
@@ -41,6 +42,8 @@ export interface ReminderRunResult {
   overdue: number;
   homeroom: number;
   digests: number;
+  /** Erinnerungen an Termine am nächsten Tag. */
+  appointments: number;
 }
 
 const LOAN_TYPES: NotificationType[] = [
@@ -64,6 +67,7 @@ export class LoanRemindersService {
     private readonly db: TenantDb,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly appointments: AppointmentsService,
   ) {}
 
   async activeSchoolIds(): Promise<string[]> {
@@ -83,6 +87,7 @@ export class LoanRemindersService {
       overdue: 0,
       homeroom: 0,
       digests: 0,
+      appointments: 0,
     };
     for (const schoolId of await this.activeSchoolIds()) {
       try {
@@ -93,6 +98,7 @@ export class LoanRemindersService {
         total.overdue += r.overdue;
         total.homeroom += r.homeroom;
         total.digests += r.digests;
+        total.appointments += await this.appointments.daily(schoolId, today);
       } catch (error) {
         // Eine Schule mit Problemen hält die anderen nicht auf.
         this.logger.error(`school ${schoolId}: ${(error as Error).message}`);
@@ -116,7 +122,7 @@ export class LoanRemindersService {
   runForSchool(
     schoolId: string,
     today: string,
-  ): Promise<Omit<ReminderRunResult, 'schools'>> {
+  ): Promise<Omit<ReminderRunResult, 'schools' | 'appointments'>> {
     return this.db.runSystem(schoolId, async (tx) => {
       const result = {
         markedOverdue: 0,

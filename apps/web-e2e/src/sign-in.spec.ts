@@ -6,6 +6,7 @@ import {
   signInWithEmail,
   signInWithUsername,
   signOut,
+  signInAdmin,
 } from './support/missal';
 
 test.describe('Anmeldung', () => {
@@ -82,7 +83,10 @@ test.describe('Anmeldung', () => {
     const nav = page.getByRole('navigation', { name: 'Menü' });
     // Das Inventar ist für die Schulverwaltung; Lehrkräfte sehen Geräte über Ausleihen.
     await expect(nav.getByRole('link', { name: 'Geräte' })).toHaveCount(0);
-    await nav.getByRole('link', { name: 'Termine' }).click();
+    // Die Einstellungen (Phase 1, Schritt 9) sind noch ein Platzhalter.
+    await page.context().clearCookies();
+    await signInAdmin(page, 'admin@beispielschule-demo.test');
+    await page.goto('/settings');
     await expect(page.getByText('Noch nicht da')).toBeVisible();
   });
 

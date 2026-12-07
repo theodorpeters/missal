@@ -219,7 +219,35 @@ export const appRoutes: Route[] = [
           {
             path: 'appointments',
             canActivate: [permissionGuard('appointment.book')],
-            loadComponent: phaseOne,
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./features/appointments/appointments.page').then(
+                    (m) => m.AppointmentsPage,
+                  ),
+              },
+              {
+                path: 'day',
+                canActivate: [
+                  permissionGuard('appointment.day_list', 'school'),
+                ],
+                loadComponent: () =>
+                  import('./features/appointments/day-list.page').then(
+                    (m) => m.DayListPage,
+                  ),
+              },
+              {
+                path: 'hours',
+                canActivate: [
+                  permissionGuard('appointment.day_list', 'school'),
+                ],
+                loadComponent: () =>
+                  import('./features/appointments/office-hours.page').then(
+                    (m) => m.OfficeHoursPage,
+                  ),
+              },
+            ],
           },
           {
             path: 'tickets',

@@ -23,6 +23,7 @@ const STATUS: Record<ErrorCode, HttpStatus> = {
   STALE: HttpStatus.CONFLICT,
   DEVICE_UNAVAILABLE: HttpStatus.CONFLICT,
   DEVICE_ON_LOAN: HttpStatus.CONFLICT,
+  SLOT_FULL: HttpStatus.CONFLICT,
   INTERNAL: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
