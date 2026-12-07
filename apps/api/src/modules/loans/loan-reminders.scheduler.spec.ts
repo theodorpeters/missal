@@ -1,5 +1,6 @@
 import type { Env } from '../../core/config/env';
 import { LoanRemindersScheduler } from './loan-reminders.scheduler';
+import type { RetentionService } from '../school/retention.service';
 import type { LoanRemindersService } from './loan-reminders.service';
 
 function setup() {
@@ -15,11 +16,13 @@ function setup() {
     }),
     deliverAll: vi.fn().mockResolvedValue(undefined),
   };
+  const retention = { run: vi.fn().mockResolvedValue({ loans: 0 }) };
   const scheduler = new LoanRemindersScheduler(
     { JOBS_ENABLED: true, REMINDER_HOUR: 7 } as Env,
     reminders as unknown as LoanRemindersService,
+    retention as unknown as RetentionService,
   );
-  return { scheduler, reminders };
+  return { scheduler, reminders, retention };
 }
 
 describe('LoanRemindersScheduler', () => {
@@ -37,6 +40,16 @@ describe('LoanRemindersScheduler', () => {
 
     await scheduler.tick(new Date('2026-12-08T07:00:00Z'));
     expect(reminders.run).toHaveBeenLastCalledWith('2026-12-08');
+  });
+
+  it('wendet einmal am Tag die Löschfristen an, Fehler dort stören nicht', async () => {
+    const { scheduler, retention } = setup();
+    retention.run.mockRejectedValueOnce(new Error('storage down'));
+    await scheduler.tick(new Date('2026-12-07T08:00:00Z'));
+    await scheduler.tick(new Date('2026-12-07T09:00:00Z'));
+    expect(retention.run).toHaveBeenCalledTimes(1);
+    await scheduler.tick(new Date('2026-12-08T08:00:00Z'));
+    expect(retention.run).toHaveBeenCalledTimes(2);
   });
 
   it('läuft nach einem Fehler beim nächsten Mal erneut', async () => {

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -54,6 +55,19 @@ export class StorageService {
         ContentType: contentType,
       }),
     );
+  }
+
+  /** Dateien löschen (Löschfristen). Fehlende Dateien sind kein Fehler. */
+  async delete(keys: readonly string[]): Promise<void> {
+    for (const key of keys) {
+      if (!this.client) {
+        this.memory.delete(key);
+        continue;
+      }
+      await this.client.send(
+        new DeleteObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+      );
+    }
   }
 
   async get(key: string): Promise<StoredObject | null> {

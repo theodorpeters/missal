@@ -57,6 +57,7 @@ export const ERROR_CODES = [
   'DEVICE_ON_LOAN',
   'SLOT_FULL',
   'TOO_LATE',
+  'OPEN_LOANS',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

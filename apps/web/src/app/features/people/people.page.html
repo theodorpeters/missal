@@ -165,7 +165,11 @@
     [title]="t('people.members')"
     [text]="t('people.empty')"
   />
-  } @else {
+  } @else { @if (leaveMessage(); as msg) {
+  <p class="hint" role="status">{{ t(msg) }}</p>
+  } @if (leaveError(); as e) {
+  <p class="error" role="alert">{{ t(e) }}</p>
+  }
   <div class="table-wrap">
     <table mat-table [dataSource]="members()">
       <ng-container matColumnDef="name">
@@ -190,8 +194,41 @@
         <th mat-header-cell *matHeaderCellDef>{{ t('people.classColumn') }}</th>
         <td mat-cell *matCellDef="let m">{{ m.classes.join(', ') }}</td>
       </ng-container>
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>
+          <span class="visually-hidden">{{ t('people.actions') }}</span>
+        </th>
+        <td mat-cell *matCellDef="let m">
+          @if (confirmLeave() === m.membershipId) {
+          <span class="confirm">
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="busy()"
+              (click)="leave(m.membershipId)"
+            >
+              {{ t('people.leaveConfirm') }}
+            </button>
+            <button mat-button type="button" (click)="confirmLeave.set(null)">
+              {{ t('people.leaveCancel') }}
+            </button>
+          </span>
+          } @else {
+          <button
+            mat-button
+            type="button"
+            [attr.aria-label]="
+              t('people.leaveLabel', { name: m.givenName + ' ' + m.familyName })
+            "
+            (click)="confirmLeave.set(m.membershipId)"
+          >
+            {{ t('people.leave') }}
+          </button>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="shownColumns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: shownColumns()"></tr>
     </table>
   </div>
   }

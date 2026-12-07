@@ -183,6 +183,12 @@ export const de = {
     classColumn: 'Klasse',
     members: 'Mitglieder',
     empty: 'Noch keine Personen.',
+    actions: 'Aktionen',
+    leave: 'Austragen',
+    leaveLabel: '{{name}} hat die Schule verlassen',
+    leaveConfirm: 'Ja, hat die Schule verlassen',
+    leaveCancel: 'Abbrechen',
+    left: 'Ausgetragen. Nach der Löschfrist wird das Konto anonymisiert.',
   },
   devices: {
     title: 'Geräte',
@@ -737,7 +743,26 @@ export const de = {
       privacyPolicyUrl: 'Link zur Datenschutzerklärung',
       imprintUrl: 'Link zum Impressum',
     },
+    retention: {
+      title: 'Löschfristen',
+      intro:
+        'Missal löscht jeden Morgen, was älter ist als die Frist. Die Vorschläge folgen der DSGVO und der hessischen Schul-Datenschutzverordnung; stimm Änderungen mit deiner oder deinem Datenschutzbeauftragten ab.',
+      loansMonths: 'Ausleihen mit Vertrag: Monate nach Abschluss',
+      ticketsMonths: 'Problemmeldungen: Monate nach Erledigung',
+      appointmentsMonths: 'Termine: Monate danach',
+      auditLogMonths: 'Verlauf (Audit-Log): Monate',
+      inactiveAccountsMonths: 'Konten: Monate nach dem Austritt',
+      minimum: 'Mindestens {{months}}',
+      fixed:
+        'Fest: Benachrichtigungen nach 90 Tagen, erledigte Einladungen nach 30 Tagen. Ausgetretene Personen werden anonymisiert, sobald keine Ausleihe, Meldung oder Unterschrift von ihnen mehr aufbewahrt wird.',
+    },
     invalidDays: 'Bitte Zahlen von 0 bis 60, getrennt durch Komma.',
+  },
+  retention: {
+    validation: {
+      min: 'Diese Frist ist zu kurz. Mindestens {{months}} Monate.',
+      max: 'Höchstens 120 Monate.',
+    },
   },
   loans: {
     agreement: {
@@ -961,6 +986,8 @@ export const de = {
       'Dieser Termin ist inzwischen ausgebucht. Bitte wähl einen anderen.',
     TOO_LATE:
       'Dafür ist es zu kurzfristig. Bitte melde dich direkt bei der Geräteausgabe.',
+    OPEN_LOANS:
+      'Die Person hat noch offene Ausleihen. Schließ sie zuerst ab oder storniere sie.',
     DEVICE_UNAVAILABLE: 'Mindestens ein Gerät ist gerade nicht verfügbar.',
     INTERNAL: 'Da ist etwas schiefgelaufen. Bitte versuch es gleich nochmal.',
     NETWORK: 'Keine Verbindung zum Server.',

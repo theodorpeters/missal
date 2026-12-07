@@ -81,8 +81,9 @@ sequenceDiagram
 ## Daten und Datenschutz
 
 - Kein Geburtsdatum, keine Adresse. Ob Eltern Verträge mitunterschreiben müssen, ist ein Haken an der Mitgliedschaft.
-- **Anonymisieren statt Löschen:** Personen werden nach einer Frist anonymisiert, Ausleihen und Tickets bleiben für die Statistik.
-- **Audit-Log:** Die App kann Einträge nur anlegen und lesen. Löschen nach Frist übernimmt später ein Wartungsjob.
+- **Löschfristen** ([docs/loeschfristen.md](docs/loeschfristen.md)): Der tägliche Lauf (`RetentionService`, nach den Erinnerungen) löscht abgeschlossene Ausleihen samt Vertrag, Unterschriften und Dateien, erledigte Meldungen, vergangene Termine, alte Benachrichtigungen und Einladungen nach den Fristen der Schule (`settings.retention`, Standard und Minimum in `retention.ts`). Offene Ausleihen und Ausleihen, auf die eine Meldung verweist, bleiben.
+- **Anonymisieren statt Löschen bei Personen:** Wer die Schule verlässt (`POST /school/members/:id/leave`, nur ohne offene Ausleihen), verliert Klassen und Eltern-Verknüpfungen; die Mitgliedschaft bleibt als `left`. Nach der Frist und sobald nichts mehr über die Person aufbewahrt wird, ersetzt der Lauf als `missal_auth` Name, E-Mail und Benutzername und löscht die Anmeldedaten, wenn die Person an keiner Schule mehr Mitglied ist.
+- **Audit-Log:** Die App kann Einträge nur anlegen und lesen. Gelöscht wird nur über `purge_audit_logs(before)` (SECURITY DEFINER, nur aktuelle Schule): Einträge zu gelöschten Ausleihen, Meldungen und Terminen und alles, was älter als die Frist ist, außer es gehört zu einer noch vorhandenen Ausleihe oder Meldung. Die Datenbank erzwingt Untergrenzen (nichts jünger als 6 Monate, Frist mindestens 12 Monate).
 - Optimistisches Sperren (`version`-Spalte) bei Ausleihen und Tickets verhindert doppelte Statuswechsel.
 - Zustandsautomaten für Ausleihe, Ticket, Termin und Gerät liegen in `libs/shared/domain/src/lib/machines.ts` und sagen auch, wer welchen Übergang auslösen darf.
 

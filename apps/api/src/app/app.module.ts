@@ -41,6 +41,7 @@ import {
 import { LoansService } from '../modules/loans/loans.service';
 import { LoanRemindersScheduler } from '../modules/loans/loan-reminders.scheduler';
 import { LoanRemindersService } from '../modules/loans/loan-reminders.service';
+import { RetentionService } from '../modules/school/retention.service';
 import {
   PublicInvitationsController,
   SchoolInvitationsController,
@@ -106,6 +107,7 @@ import { SchoolController } from '../modules/school/school.controller';
     ClassesService,
     ClassImportService,
     AgreementsService,
+    RetentionService,
     LoanRemindersService,
     LoanRemindersScheduler,
   ],

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
+  computed,
   Component,
   inject,
   OnInit,
@@ -82,6 +83,14 @@ export class PeoplePage implements OnInit {
   protected readonly errorKey = errorKey;
   protected readonly roles = SCHOOL_ROLES;
   protected readonly columns = ['name', 'login', 'roles', 'classes'];
+  protected readonly shownColumns = computed(() =>
+    this.session.can('user.roles.manage', 'school')
+      ? [...this.columns, 'actions']
+      : this.columns,
+  );
+  protected readonly confirmLeave = signal<string | null>(null);
+  protected readonly leaveError = signal<string | null>(null);
+  protected readonly leaveMessage = signal<string | null>(null);
 
   protected readonly members = signal<Member[]>([]);
   protected readonly pending = signal<PendingInvitation[]>([]);
@@ -144,6 +153,25 @@ export class PeoplePage implements OnInit {
       const err = toUiError(e);
       applyServerErrors(this.inviteForm, err.fields);
       this.inviteError.set(err.messageKey);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Person hat die Schule verlassen (Schul-Admin). */
+  protected async leave(membershipId: string): Promise<void> {
+    this.busy.set(true);
+    this.leaveError.set(null);
+    this.leaveMessage.set(null);
+    try {
+      await firstValueFrom(
+        this.http.post(`/api/school/members/${membershipId}/leave`, {}),
+      );
+      this.confirmLeave.set(null);
+      this.leaveMessage.set('people.left');
+      await this.load();
+    } catch (e) {
+      this.leaveError.set(toUiError(e).messageKey);
     } finally {
       this.busy.set(false);
     }
