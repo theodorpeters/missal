@@ -40,11 +40,13 @@ import {
   notExists,
   or,
   sql,
+  type SQL,
 } from 'drizzle-orm';
 import { AuditService } from '../../core/audit/audit.service';
 import { AUTH_DB, PLATFORM_DB } from '../../core/database/tokens';
 import { TenantDb } from '../../core/database/tenant-db.service';
 import { StorageService } from '../../core/storage/storage.service';
+import { StatsService } from './stats.service';
 
 export interface RetentionResult {
   loans: number;
@@ -85,6 +87,7 @@ export class RetentionService {
     private readonly tenantDb: TenantDb,
     private readonly storage: StorageService,
     private readonly audit: AuditService,
+    private readonly stats: StatsService,
   ) {}
 
   async run(now = new Date()): Promise<RetentionResult> {
@@ -145,14 +148,21 @@ export class RetentionService {
         ).length;
         r.appointments = await this.appointments(
           tx,
+          schoolId,
           monthsBefore(now, f.appointmentsMonths),
         );
         r.tickets = await this.tickets(
           tx,
+          schoolId,
           monthsBefore(now, f.ticketsMonths),
           files,
         );
-        r.loans = await this.loans(tx, monthsBefore(now, f.loansMonths), files);
+        r.loans = await this.loans(
+          tx,
+          schoolId,
+          monthsBefore(now, f.loansMonths),
+          files,
+        );
         const left = await this.leftMembers(
           tx,
           monthsBefore(now, f.inactiveAccountsMonths),
@@ -183,24 +193,47 @@ export class RetentionService {
   }
 
   /** Vergangene Termine und ihre Zeitfenster. */
-  private async appointments(tx: Transaction, cutoff: Date): Promise<number> {
+  private async appointments(
+    tx: Transaction,
+    schoolId: string,
+    cutoff: Date,
+  ): Promise<number> {
     const old = tx
       .select({ id: appointmentSlots.id })
       .from(appointmentSlots)
       .where(lt(appointmentSlots.startsAt, cutoff));
-    const deleted = await tx
-      .delete(appointments)
-      .where(inArray(appointments.slotId, old))
-      .returning({ id: appointments.id });
+    const deleted = await this.dropAppointments(
+      tx,
+      schoolId,
+      inArray(appointments.slotId, old),
+    );
     await tx
       .delete(appointmentSlots)
       .where(lt(appointmentSlots.startsAt, cutoff));
-    return deleted.length;
+    return deleted;
+  }
+
+  /** Termine anonym zählen, dann löschen. */
+  private async dropAppointments(
+    tx: Transaction,
+    schoolId: string,
+    where: SQL,
+  ): Promise<number> {
+    const rows = await tx
+      .select({ id: appointments.id })
+      .from(appointments)
+      .where(where);
+    const ids = rows.map((r) => r.id);
+    if (!ids.length) return 0;
+    await this.stats.archive(tx, schoolId, 'appointment', ids);
+    await tx.delete(appointments).where(inArray(appointments.id, ids));
+    return ids.length;
   }
 
   /** Erledigte Meldungen mit Kommentaren, Fotos und Terminen. */
   private async tickets(
     tx: Transaction,
+    schoolId: string,
     cutoff: Date,
     files: string[],
   ): Promise<number> {
@@ -241,7 +274,12 @@ export class RetentionService {
       ),
       files,
     );
-    await tx.delete(appointments).where(inArray(appointments.ticketId, ids));
+    await this.dropAppointments(
+      tx,
+      schoolId,
+      inArray(appointments.ticketId, ids),
+    );
+    await this.stats.archive(tx, schoolId, 'ticket', ids);
     await tx.delete(tickets).where(inArray(tickets.id, ids));
     return ids.length;
   }
@@ -253,6 +291,7 @@ export class RetentionService {
    */
   private async loans(
     tx: Transaction,
+    schoolId: string,
     cutoff: Date,
     files: string[],
   ): Promise<number> {
@@ -317,7 +356,12 @@ export class RetentionService {
         .delete(handoverProtocols)
         .where(inArray(handoverProtocols.loanId, ids));
     }
-    await tx.delete(appointments).where(inArray(appointments.loanId, ids));
+    await this.dropAppointments(
+      tx,
+      schoolId,
+      inArray(appointments.loanId, ids),
+    );
+    await this.stats.archive(tx, schoolId, 'loan', ids);
     await tx.delete(loans).where(inArray(loans.id, ids));
     return ids.length;
   }
