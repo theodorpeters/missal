@@ -24,6 +24,8 @@ Stand: Dezember 2026. Grundlage für die Standardwerte in Missal. Das ist keine 
 
 Ausnahmen: Eine Ausleihe, auf die noch eine Meldung verweist, bleibt so lange wie die Meldung. Personen werden nicht gelöscht, sondern anonymisiert (Name „Ehemalige Person“, keine E-Mail, keine Anmeldedaten), und erst dann, wenn keine Ausleihe, Meldung oder Unterschrift von ihnen mehr aufbewahrt wird und sie an keiner Schule mehr Mitglied sind.
 
+Für die Statistik zählt Missal gelöschte Ausleihen, Meldungen und Termine vorher anonym mit: nur Monat, Art, Anzahl, Ausleihtage und Kosten, ohne Personen und ohne Geräte. Diese Zählungen sind keine personenbezogenen Daten und bleiben.
+
 ## Quellen
 
 - Hessisches Kultusministerium: Aktenführung und Aktenaufbewahrung an Schulen – https://kultus.hessen.de/digitalisierung/datenschutz-an-schulen/datenschutz-im-taeglichen-schulbetrieb/aktenfuehrung-und-aktenaufbewahrung-an-schulen
