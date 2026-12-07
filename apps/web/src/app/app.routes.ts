@@ -184,6 +184,12 @@ export const appRoutes: Route[] = [
             ],
           },
           {
+            path: 'stats',
+            canActivate: [permissionGuard('report.export', 'school')],
+            loadComponent: () =>
+              import('./features/stats/stats.page').then((m) => m.StatsPage),
+          },
+          {
             path: 'loans',
             canActivate: [permissionGuard('loan.view')],
             children: [

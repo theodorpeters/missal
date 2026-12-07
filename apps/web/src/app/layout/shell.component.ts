@@ -82,6 +82,13 @@ const NAV: NavItem[] = [
     scope: 'school',
   },
   {
+    path: '/stats',
+    icon: 'bar_chart',
+    label: 'nav.stats',
+    permission: 'report.export',
+    scope: 'school',
+  },
+  {
     path: '/settings',
     icon: 'settings',
     label: 'nav.settings',
