@@ -17,7 +17,7 @@ Ziel: Missal deckt den Alltag der Geräteausgabe ab, sodass der Pilot an der Zie
 ## Annahmen, solange Rückfragen offen sind
 
 - **Wer genehmigt (Rückfrage 6):** Standard ist der Schul-Admin. Jede Schule kann zusätzlich Geräteausgabe oder Klassenleitung freischalten (`approverRoles` in den Schuleinstellungen). Die Rechteprüfung kann das schon.
-- **Unterschrift (Rückfrage 7, entschieden):** Eine am Bildschirm gezeichnete Unterschrift reicht. Hat die Schule eine Vertragsvorlage veröffentlicht, brauchen Dauerausleihen einen Vertrag, kurze nur mit `shortTermRequiresAgreement`. Eltern unterschreiben mit eigenem Konto oder vor Ort am Gerät der Ausgabe; ob ein Link ohne Konto reicht, ist noch offen.
+- **Unterschrift (Rückfrage 7, entschieden):** Eine am Bildschirm gezeichnete Unterschrift reicht. Hat die Schule eine Vertragsvorlage veröffentlicht, brauchen Dauerausleihen einen Vertrag, kurze nur mit `shortTermRequiresAgreement`. Eltern unterschreiben mit eigenem Konto, vor Ort am Gerät der Ausgabe oder ohne Konto über einen Link, den die Geräteausgabe erstellt (entschieden).
 - **Lehrkräfte (entschieden):** Sie sehen Personen, Geräte, Ausleihen und Meldungen der ganzen Schule; ihre Startseite zeigt weiter die Geräte ihrer Klassen. Eine Schule kann sie auf ihre Klassen beschränken.
 - **Gerätesätze (entschieden):** Die Geräteausgabe legt Sätze an und ändert sie.
 - **Löschfristen:** noch keine automatischen Löschungen; das Audit-Log und abgeschlossene Ausleihen bleiben vorerst erhalten.

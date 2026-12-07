@@ -69,7 +69,7 @@ Führe Aufgaben über Nx aus (`pnpm nx run <projekt>:<target>`), nicht direkt ü
 
 Noch nicht entschieden, also nicht „einfach festlegen“, sondern nachfragen:
 
-- Brauchen Eltern ein Konto, oder reicht ein Link zum Unterschreiben? (Entschieden: Eine am Bildschirm gezeichnete Unterschrift reicht der Ziehenschule.)
+- Entschieden: Eine am Bildschirm gezeichnete Unterschrift reicht, und Eltern ohne Konto dürfen über einen Link unterschreiben (`signing_links`).
 - Wer genehmigt Ausleihen (Schul-Admin, Geräteausgabe, Klassenleitung)? Derzeit Einstellung pro Schule, Standard: Schul-Admin.
 - Löschfristen für Ausleihen, Tickets, Audit-Log und inaktive Konten (Datenschutzbeauftragte/r).
 - Entschieden: Lehrkräfte sehen die ganze Schule (`people.teacherScope`, Standard `school`). Stellt eine Schule `class` ein, gelten Klassenleitung und Unterrichtende als „eigene Klassen“.
