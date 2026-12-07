@@ -85,6 +85,40 @@ export const signAgreementSchema = z.object({
 });
 export type SignAgreementInput = z.infer<typeof signAgreementSchema>;
 
+/** Link zum Unterschreiben für Eltern ohne Konto: gilt einmal und so viele Tage. */
+export const SIGNING_LINK_DAYS = 14;
+/** Token im Link: 32 zufällige Bytes, base64url. */
+export const SIGNING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+const personName = z
+  .string()
+  .trim()
+  .min(1, 'validation.required')
+  .max(100, 'validation.tooLong');
+
+export const createSigningLinkSchema = z.object({
+  /** Name des Elternteils, wie er in der Ausleihe angezeigt wird. */
+  name: personName,
+  /** Optional: Der Link geht dann zusätzlich per E-Mail raus. */
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, 'validation.tooLong')
+    .pipe(z.email('validation.email'))
+    .optional(),
+});
+export type CreateSigningLinkInput = z.infer<typeof createSigningLinkSchema>;
+
+/** Unterschrift über den Link: Name, Bestätigung und gezeichnete Unterschrift. */
+export const linkSignSchema = signAgreementSchema
+  .omit({ signerMembershipId: true })
+  .extend({
+    signerName: personName,
+    confirmed: z.literal(true, { error: 'agreements.validation.confirm' }),
+  });
+export type LinkSignInput = z.infer<typeof linkSignSchema>;
+
 /** Wer unterschreiben muss: immer die ausleihende Person, bei Minderjährigen dazu ein Elternteil. */
 export function requiredSignerRoles(
   requiresGuardianConsent: boolean,
