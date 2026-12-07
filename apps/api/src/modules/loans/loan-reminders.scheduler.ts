@@ -8,6 +8,7 @@ import {
 import { todayInBerlin } from '@missal/domain';
 import { ENV } from '../../core/config/config.module';
 import type { Env } from '../../core/config/env';
+import { RetentionService } from '../school/retention.service';
 import { LoanRemindersService } from './loan-reminders.service';
 
 const TICK_MS = 10 * 60_000;
@@ -39,6 +40,7 @@ export class LoanRemindersScheduler
   constructor(
     @Inject(ENV) private readonly env: Env,
     private readonly reminders: LoanRemindersService,
+    private readonly retention: RetentionService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -66,6 +68,16 @@ export class LoanRemindersScheduler
         this.logger.log(
           `loan reminders ${today}: ${r.markedOverdue} overdue, ${r.dueSoon + r.overdue + r.homeroom} reminders, ${r.digests} digests in ${r.schools} schools`,
         );
+        // Löschfristen: einmal am Tag nach den Erinnerungen. Ein Fehler hier
+        // hält die Erinnerungen nicht auf; der nächste Tag versucht es erneut.
+        try {
+          const d = await this.retention.run(now);
+          this.logger.log(
+            `retention ${today}: ${d.loans} loans, ${d.tickets} tickets, ${d.appointments} appointments, ${d.accounts} accounts, ${d.auditLogs} audit entries`,
+          );
+        } catch (error) {
+          this.logger.error(`retention failed: ${(error as Error).message}`);
+        }
       } else {
         await this.reminders.deliverAll();
       }

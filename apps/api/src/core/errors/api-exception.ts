@@ -25,6 +25,7 @@ const STATUS: Record<ErrorCode, HttpStatus> = {
   DEVICE_ON_LOAN: HttpStatus.CONFLICT,
   SLOT_FULL: HttpStatus.CONFLICT,
   TOO_LATE: HttpStatus.CONFLICT,
+  OPEN_LOANS: HttpStatus.CONFLICT,
   INTERNAL: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 

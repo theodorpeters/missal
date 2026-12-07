@@ -1,8 +1,18 @@
-import { Controller, Get } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+} from '@nestjs/common';
 import {
   classEnrollments,
   classes,
   classStaff,
+  guardianLinks,
+  loans,
   membershipRoles,
   memberships,
   users,
@@ -13,10 +23,13 @@ import {
   isSchoolRole,
   type SchoolRole,
 } from '@missal/domain';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray, or } from 'drizzle-orm';
+import type { Request } from 'express';
+import { AuditService } from '../../core/audit/audit.service';
 import { Ctx, RequirePermission } from '../../core/context/decorators';
 import type { SchoolContext } from '../../core/context/request-context';
 import { TenantDb } from '../../core/database/tenant-db.service';
+import { ApiException } from '../../core/errors/api-exception';
 
 export interface MemberRow {
   membershipId: string;
@@ -30,7 +43,10 @@ export interface MemberRow {
 
 @Controller('school/members')
 export class MembersController {
-  constructor(private readonly tenantDb: TenantDb) {}
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly audit: AuditService,
+  ) {}
 
   /**
    * Personen der Schule. Lehrkräfte (Umfang „Klasse“) sehen nur die Schülerinnen
@@ -110,6 +126,65 @@ export class MembersController {
           .filter((e) => e.membershipId === p.membershipId)
           .map((e) => e.name),
       }));
+    });
+  }
+
+  /**
+   * Person hat die Schule verlassen. Klassen und Eltern-Verknüpfungen fallen weg,
+   * die Mitgliedschaft bleibt als „ausgetreten“ für Ausleihen und Verlauf. Nach
+   * der Löschfrist anonymisiert der tägliche Lauf das Konto.
+   */
+  @Post(':id/leave')
+  @HttpCode(204)
+  @RequirePermission('user.roles.manage')
+  leave(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Req() req: Request & { id?: string },
+  ): Promise<void> {
+    if (!can(ctx.permissions, 'user.roles.manage', 'school'))
+      throw new ApiException('FORBIDDEN');
+    if (id === ctx.membershipId) throw new ApiException('CONFLICT');
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [m] = await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(and(eq(memberships.id, id), eq(memberships.status, 'active')))
+        .for('update');
+      if (!m) throw new ApiException('NOT_FOUND');
+      const [open] = await tx
+        .select({ id: loans.id })
+        .from(loans)
+        .where(
+          and(
+            eq(loans.borrowerMembershipId, id),
+            notInArray(loans.status, ['closed', 'cancelled', 'rejected']),
+          ),
+        )
+        .limit(1);
+      if (open) throw new ApiException('OPEN_LOANS');
+      await tx
+        .delete(classEnrollments)
+        .where(eq(classEnrollments.membershipId, id));
+      await tx.delete(classStaff).where(eq(classStaff.membershipId, id));
+      await tx
+        .delete(guardianLinks)
+        .where(
+          or(
+            eq(guardianLinks.studentMembershipId, id),
+            eq(guardianLinks.guardianMembershipId, id),
+          ),
+        );
+      await tx
+        .update(memberships)
+        .set({ status: 'left', leftAt: new Date() })
+        .where(eq(memberships.id, id));
+      await this.audit.record(
+        tx,
+        ctx,
+        { action: 'user.leave', entityType: 'membership', entityId: id },
+        req.id,
+      );
     });
   }
 }
