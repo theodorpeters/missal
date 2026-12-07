@@ -232,6 +232,49 @@ describe('Löschfristen', () => {
   });
 });
 
+describe('Anonyme Statistik', () => {
+  it('zählt gelöschte Vorgänge weiter mit, ohne Personen', async () => {
+    const archived = await owner.query(
+      `select metric, key, count from usage_stats where school_id = $1 order by metric, key`,
+      [schoolId],
+    );
+    expect(archived.rows).toEqual(
+      expect.arrayContaining([
+        { metric: 'loan', key: 'long_term.closed', count: 1 },
+        { metric: 'ticket', key: 'battery', count: 1 },
+        { metric: 'appointment', key: 'pickup.booked', count: 1 },
+      ]),
+    );
+    const columns = await owner.query(
+      `select column_name from information_schema.columns where table_name = 'usage_stats'`,
+    );
+    expect(
+      columns.rows.map((c: { column_name: string }) => c.column_name),
+    ).not.toContain('membership_id');
+
+    const year = new Date().getFullYear();
+    const live = await one<{ n: number }>(
+      `select count(*)::int as n from loans where school_id = $1 and kind = 'long_term' and status = 'closed'`,
+      [schoolId],
+    );
+    const res = await admin.get(`/api/school/stats?year=${year}`);
+    expect(res.status).toBe(200);
+    const row = res.body.rows.find(
+      (r: { metric: string; key: string }) =>
+        r.metric === 'loan' && r.key === 'long_term.closed',
+    );
+    expect(row.count).toBe(live.n + 1);
+    expect(res.body.months).toHaveLength(12);
+  });
+
+  it('nur der Schul-Admin sieht die Statistik', async () => {
+    const teacher = new Client(t.app);
+    await teacher.signInToSchool(`lehrkraft@${A}`);
+    expect((await teacher.get('/api/school/stats?year=2026')).status).toBe(403);
+    expect((await admin.get('/api/school/stats?year=abc')).status).toBe(400);
+  });
+});
+
 describe('Austritt und Anonymisierung', () => {
   it('verlangt, dass offene Ausleihen erst abgeschlossen werden', async () => {
     const borrower = students[3]?.membershipId ?? '';
