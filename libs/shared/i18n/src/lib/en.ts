@@ -432,6 +432,7 @@ export const en: Translations = {
     startsOn: 'Start',
     createdAt: 'Requested on',
     overdue: 'overdue',
+    fromSet: '(from {{name}})',
     noDevice: 'none yet',
     kinds: {
       long_term: 'Long-term',
@@ -486,6 +487,11 @@ export const en: Translations = {
       reject: 'Reject',
       rejectReason: 'Reason (shown to the requester)',
       assign_device_without_agreement: 'Assign device',
+      pickSet: 'Assign a whole device set',
+      setAvailable: '{{count}} of {{total}} available',
+      setPicked: '{{count}} devices from {{name}} selected.',
+      setPickedMissing:
+        '{{count}} devices from {{name}} selected, {{missing}} are not available right now.',
       searchDevice: 'Search available device',
       selected: 'Selected: {{list}}',
       assign: 'Assign',

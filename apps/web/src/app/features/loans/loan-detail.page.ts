@@ -27,6 +27,8 @@ import {
   type DeviceDetail,
   type DeviceListItem,
   type DeviceListResponse,
+  type DeviceSetDetail,
+  type DeviceSetListItem,
   type LoanAction,
   type LoanDetail,
 } from '@missal/domain';
@@ -193,6 +195,35 @@ interface ChecklistRow {
                     </button>
                   }
                   @case ('assign_device_without_agreement') {
+                    @if (sets().length) {
+                      <mat-form-field class="full" subscriptSizing="dynamic">
+                        <mat-label>{{ t('loans.actions.pickSet') }}</mat-label>
+                        <mat-select
+                          (selectionChange)="pickSet($event.value)"
+                          data-testid="set-select"
+                        >
+                          @for (s of sets(); track s.id) {
+                            <mat-option
+                              [value]="s.id"
+                              [disabled]="s.availableCount === 0"
+                            >
+                              {{ s.name }} ·
+                              {{
+                                t('loans.actions.setAvailable', {
+                                  count: s.availableCount,
+                                  total: s.deviceCount,
+                                })
+                              }}
+                            </mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                      @if (setNote(); as note) {
+                        <p class="muted" role="status" data-testid="set-note">
+                          {{ note }}
+                        </p>
+                      }
+                    }
                     <mat-form-field class="full" subscriptSizing="dynamic">
                       <mat-label>{{
                         t('loans.actions.searchDevice')
@@ -310,6 +341,11 @@ interface ChecklistRow {
                     {{ d.inventoryNumber }}
                   }
                   · {{ d.model }}
+                  @if (d.set) {
+                    <span class="muted">{{
+                      t('loans.fromSet', { name: d.set.name })
+                    }}</span>
+                  }
                 </p>
               } @empty {
                 <p class="muted">{{ t('loans.noDevice') }}</p>
@@ -536,6 +572,8 @@ export class LoanDetailPage {
   protected readonly open = signal<LoanAction | null>(null);
   protected readonly candidates = signal<DeviceListItem[]>([]);
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
+  protected readonly sets = signal<DeviceSetListItem[]>([]);
+  protected readonly setNote = signal<string | null>(null);
   protected readonly checklist = signal<ChecklistRow[]>([]);
   protected readonly canSeeDevices = computed(() =>
     this.session.can('device.view', 'school'),
@@ -584,9 +622,11 @@ export class LoanDetailPage {
     this.reason.setValue('');
     this.dueOn.setValue('');
     this.picked.set(new Set());
+    this.setNote.set(null);
     this.open.set(action);
-    if (action === 'assign_device_without_agreement')
-      await this.searchDevices('');
+    if (action === 'assign_device_without_agreement') {
+      await Promise.all([this.searchDevices(''), this.loadSets()]);
+    }
     if (action === 'issue' || action === 'return')
       await this.prepareHandover(action);
   }
@@ -606,6 +646,42 @@ export class LoanDetailPage {
       [...res.items].sort(
         (a, b) =>
           Number(b.model.type === wanted) - Number(a.model.type === wanted),
+      ),
+    );
+  }
+
+  private async loadSets(): Promise<void> {
+    if (!this.session.can('device.view', 'school')) return;
+    try {
+      this.sets.set(
+        await firstValueFrom(
+          this.http.get<DeviceSetListItem[]>('/api/school/device-sets'),
+        ),
+      );
+    } catch {
+      this.sets.set([]);
+    }
+  }
+
+  /** Alle verfügbaren Geräte eines Satzes auswählen und oben in der Liste zeigen. */
+  protected async pickSet(id: string): Promise<void> {
+    const set = await firstValueFrom(
+      this.http.get<DeviceSetDetail>(`/api/school/device-sets/${id}`),
+    );
+    const available = set.devices.filter((d) => d.status === 'available');
+    this.picked.set(new Set([...this.picked(), ...available.map((d) => d.id)]));
+    const ids = new Set(available.map((d) => d.id));
+    this.candidates.set([
+      ...available,
+      ...this.candidates().filter((d) => !ids.has(d.id)),
+    ]);
+    const missing = set.deviceCount - available.length;
+    this.setNote.set(
+      this.transloco.translate(
+        missing > 0
+          ? 'loans.actions.setPickedMissing'
+          : 'loans.actions.setPicked',
+        { count: available.length, name: set.name, missing },
       ),
     );
   }

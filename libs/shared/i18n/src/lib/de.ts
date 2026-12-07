@@ -438,6 +438,7 @@ export const de = {
     startsOn: 'Beginn',
     createdAt: 'Beantragt am',
     overdue: 'überfällig',
+    fromSet: '(aus {{name}})',
     noDevice: 'noch keins',
     kinds: {
       long_term: 'Langfristig',
@@ -492,6 +493,11 @@ export const de = {
       reject: 'Ablehnen',
       rejectReason: 'Grund (sieht die antragstellende Person)',
       assign_device_without_agreement: 'Gerät zuweisen',
+      pickSet: 'Ganzen Gerätesatz zuweisen',
+      setAvailable: '{{count}} von {{total}} verfügbar',
+      setPicked: '{{count}} Geräte aus {{name}} ausgewählt.',
+      setPickedMissing:
+        '{{count}} Geräte aus {{name}} ausgewählt, {{missing}} sind gerade nicht verfügbar.',
       searchDevice: 'Verfügbares Gerät suchen',
       selected: 'Ausgewählt: {{list}}',
       assign: 'Zuweisen',
