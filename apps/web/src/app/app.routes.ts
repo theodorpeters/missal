@@ -10,9 +10,6 @@ import {
 const deviceForm = () =>
   import('./features/devices/device-form.page').then((m) => m.DeviceFormPage);
 
-const phaseOne = () =>
-  import('./features/placeholder/phase-one.page').then((m) => m.PhaseOnePage);
-
 /**
  * Seiten laden erst, wenn sie gebraucht werden (lazy). Reihenfolge der Guards:
  * angemeldet → offene Pflichten erledigt → Schule gewählt → Berechtigung.
@@ -280,7 +277,38 @@ export const appRoutes: Route[] = [
           {
             path: 'settings',
             canActivate: [permissionGuard('school.settings.manage')],
-            loadComponent: phaseOne,
+            loadComponent: () =>
+              import('./features/settings/settings.page').then(
+                (m) => m.SettingsPage,
+              ),
+          },
+          {
+            path: 'classes',
+            canActivate: [permissionGuard('class.manage', 'school')],
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('./features/classes/classes.page').then(
+                    (m) => m.ClassesPage,
+                  ),
+              },
+              {
+                path: 'import',
+                canActivate: [permissionGuard('user.import', 'school')],
+                loadComponent: () =>
+                  import('./features/classes/class-import.page').then(
+                    (m) => m.ClassImportPage,
+                  ),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('./features/classes/class-detail.page').then(
+                    (m) => m.ClassDetailPage,
+                  ),
+              },
+            ],
           },
         ],
       },

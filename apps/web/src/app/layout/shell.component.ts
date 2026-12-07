@@ -75,6 +75,13 @@ const NAV: NavItem[] = [
     scope: 'class',
   },
   {
+    path: '/classes',
+    icon: 'school',
+    label: 'nav.classes',
+    permission: 'class.manage',
+    scope: 'school',
+  },
+  {
     path: '/settings',
     icon: 'settings',
     label: 'nav.settings',

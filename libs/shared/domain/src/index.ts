@@ -8,6 +8,7 @@ export * from './lib/reminders';
 export * from './lib/agreements';
 export * from './lib/tickets';
 export * from './lib/appointments';
+export * from './lib/classes';
 export * from './lib/accounts';
 export * from './lib/schemas';
 export * from './lib/api-types';

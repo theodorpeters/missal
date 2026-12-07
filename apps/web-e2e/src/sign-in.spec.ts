@@ -6,7 +6,6 @@ import {
   signInWithEmail,
   signInWithUsername,
   signOut,
-  signInAdmin,
 } from './support/missal';
 
 test.describe('Anmeldung', () => {
@@ -75,19 +74,13 @@ test.describe('Anmeldung', () => {
     await expectDashboard(page, 'Sam', 'Beispielschule (Demo)');
   });
 
-  test('Bereiche aus Phase 1 zeigen einen freundlichen Platzhalter', async ({
-    page,
-  }) => {
+  test('Lehrkräfte sehen das Inventar nicht im Menü', async ({ page }) => {
     await signInWithEmail(page, demoEmail('lehrkraft'), DEMO_PASSWORD);
     await expectDashboard(page, 'Lena');
     const nav = page.getByRole('navigation', { name: 'Menü' });
     // Das Inventar ist für die Schulverwaltung; Lehrkräfte sehen Geräte über Ausleihen.
     await expect(nav.getByRole('link', { name: 'Geräte' })).toHaveCount(0);
-    // Die Einstellungen (Phase 1, Schritt 9) sind noch ein Platzhalter.
-    await page.context().clearCookies();
-    await signInAdmin(page, 'admin@beispielschule-demo.test');
-    await page.goto('/settings');
-    await expect(page.getByText('Noch nicht da')).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Termine' })).toHaveCount(1);
   });
 
   test('Passwort lässt sich unter „Mein Konto“ ändern', async ({ page }) => {

@@ -32,6 +32,7 @@ export const de = {
     range: '{{start}}–{{end}} von {{total}}',
   },
   nav: {
+    classes: 'Klassen',
     dashboard: 'Start',
     devices: 'Geräte',
     loans: 'Ausleihen',
@@ -625,6 +626,113 @@ export const de = {
       purpose: 'Dieser Termin passt nicht dazu.',
     },
   },
+  classes: {
+    title: 'Klassen',
+    intro:
+      'Klassen mit Schülerinnen und Schülern, Klassenleitung und Lehrkräften. Eltern verknüpfst du hier mit ihren Kindern.',
+    new: 'Neue Klasse',
+    name: 'Name',
+    schoolYear: 'Schuljahr',
+    create: 'Anlegen',
+    showArchived: 'Archivierte zeigen',
+    archived: 'archiviert',
+    empty: 'Noch keine Klassen.',
+    students: '{{count}} Schüler/innen',
+    importLink: 'Klassenliste importieren',
+    staffKinds: { homeroom: 'Klassenleitung', teacher: 'Lehrkraft' },
+    detail: {
+      students: 'Schülerinnen und Schüler',
+      noStudents: 'Noch niemand in dieser Klasse.',
+      staff: 'Klassenleitung und Lehrkräfte',
+      noStaff: 'Noch niemand zugeordnet.',
+      addStudents: 'Schüler/innen hinzufügen',
+      addStaff: 'Lehrkraft hinzufügen',
+      search: 'Name suchen',
+      add: 'Hinzufügen ({{count}})',
+      asKind: 'als',
+      remove: '{{name}} entfernen',
+      guardians: 'Eltern',
+      noGuardians: 'keine verknüpft',
+      linkGuardian: 'Elternteil verknüpfen',
+      guardian: 'Elternteil',
+      link: 'Verknüpfen',
+      unlink: 'Verknüpfung zu {{name}} lösen',
+      minor: 'minderjährig',
+      edit: 'Bearbeiten',
+      save: 'Speichern',
+      archive: 'Archivieren',
+      unarchive: 'Wieder aktivieren',
+      noGuardianAccounts:
+        'Noch keine Eltern-Konten. Lade Eltern unter „Personen“ ein.',
+    },
+    import: {
+      title: 'Klassenliste importieren',
+      intro:
+        'CSV-Datei mit den Spalten Vorname, Nachname, Klasse und optional E-Mail und minderjährig (ja/nein, leer = ja). Trennzeichen Semikolon oder Komma.',
+      file: 'CSV-Datei wählen',
+      preview: 'Prüfen',
+      run: 'Importieren',
+      actions: {
+        create: 'Konto ohne E-Mail',
+        invite: 'Einladung per E-Mail',
+        existing: 'schon in der Klasse',
+        error: 'Fehler',
+      },
+      counts:
+        '{{create}} neue Konten, {{invite}} Einladungen, {{existing}} schon da, {{error}} Fehler',
+      newClasses: 'Neue Klassen: {{names}}',
+      line: 'Zeile',
+      done: 'Fertig: {{created}} Konten angelegt, {{invited}} Einladungen verschickt.',
+      credentials: 'Zugangsdaten herunterladen (CSV)',
+      credentialsHint:
+        'Die Startpasswörter siehst du nur jetzt. Lade die Liste herunter und gib die Zugangsdaten den Kindern, zum Beispiel ausgedruckt. Beim ersten Anmelden ändern sie das Passwort.',
+      missingColumns:
+        'Es fehlen Spalten: Vorname, Nachname und Klasse sind Pflicht.',
+      missingValue: 'Vorname, Nachname oder Klasse fehlt.',
+      tooMany: 'Höchstens 500 Zeilen auf einmal.',
+      columns: 'Name;Klasse;Benutzername;Startpasswort;Anmeldung',
+    },
+    validation: {
+      schoolYear: 'Bitte so eingeben: 2026/27.',
+      nameTaken: 'Diese Klasse gibt es in dem Schuljahr schon.',
+      role: {
+        student: 'Bitte nur Schülerinnen und Schüler wählen.',
+        teacher: 'Bitte nur Lehrkräfte wählen.',
+        guardian: 'Bitte ein Konto mit der Rolle Elternteil wählen.',
+      },
+    },
+  },
+  schoolSettings: {
+    title: 'Einstellungen',
+    intro: 'Einstellungen für deine Schule. Sie gelten sofort.',
+    save: 'Speichern',
+    saved: 'Gespeichert.',
+    loans: {
+      title: 'Ausleihe',
+      approvers: 'Wer darf Ausleihen genehmigen?',
+      shortTermRequiresAgreement: 'Auch kurze Ausleihen brauchen einen Vertrag',
+    },
+    reminders: {
+      title: 'Erinnerungen',
+      daysBeforeDue: 'Erinnern so viele Tage vor der Rückgabe (z. B. „3, 1“)',
+      overdueRepeatDays: 'Bei Verzug alle … Tage erinnern',
+      notifyHomeroomAfterDays:
+        'Klassenleitung informieren nach … Tagen Verzug (0 = nie)',
+    },
+    appointments: {
+      title: 'Termine',
+      cutoff:
+        'Schüler buchen und sagen ab bis … Stunden vorher (0 = jederzeit)',
+    },
+    privacy: {
+      title: 'Datenschutz',
+      contactName: 'Ansprechperson',
+      contactEmail: 'E-Mail der Ansprechperson',
+      privacyPolicyUrl: 'Link zur Datenschutzerklärung',
+      imprintUrl: 'Link zum Impressum',
+    },
+    invalidDays: 'Bitte Zahlen von 0 bis 60, getrennt durch Komma.',
+  },
   loans: {
     agreement: {
       download: 'Vertrag herunterladen',
@@ -829,6 +937,8 @@ export const de = {
       'Das Gerät ist noch ausgeliehen. Nimm es zuerst zurück, bei Schaden mit „Schaden festgestellt“.',
     SLOT_FULL:
       'Dieser Termin ist inzwischen ausgebucht. Bitte wähl einen anderen.',
+    TOO_LATE:
+      'Dafür ist es zu kurzfristig. Bitte melde dich direkt bei der Geräteausgabe.',
     DEVICE_UNAVAILABLE: 'Mindestens ein Gerät ist gerade nicht verfügbar.',
     INTERNAL: 'Da ist etwas schiefgelaufen. Bitte versuch es gleich nochmal.',
     NETWORK: 'Keine Verbindung zum Server.',
