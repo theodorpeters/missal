@@ -5,6 +5,11 @@ import {
   SCHOOL_SLUG_PATTERN,
 } from './accounts';
 import { TEACHER_SCOPES } from './permissions';
+import {
+  RETENTION_MAXIMUM_MONTHS,
+  RETENTION_MINIMUMS,
+  type RetentionKey,
+} from './retention';
 import { SCHOOL_ROLES } from './roles';
 
 /**
@@ -42,6 +47,14 @@ export const localUsernameSchema = z
 
 export const schoolRoleSchema = z.enum(SCHOOL_ROLES);
 
+/** Löschfrist in Monaten, mindestens so lange, wie es die Rechtslage verlangt. */
+const months = (key: RetentionKey) =>
+  z
+    .number()
+    .int()
+    .min(RETENTION_MINIMUMS[key], 'retention.validation.min')
+    .max(RETENTION_MAXIMUM_MONTHS, 'retention.validation.max');
+
 export const schoolSettingsSchema = z
   .object({
     loans: z
@@ -75,11 +88,12 @@ export const schoolSettingsSchema = z
       .optional(),
     retention: z
       .object({
-        loansMonths: z.number().int().min(1).max(120).optional(),
-        ticketsMonths: z.number().int().min(1).max(120).optional(),
-        auditLogMonths: z.number().int().min(1).max(120).optional(),
+        loansMonths: months('loansMonths').optional(),
+        ticketsMonths: months('ticketsMonths').optional(),
+        appointmentsMonths: months('appointmentsMonths').optional(),
+        auditLogMonths: months('auditLogMonths').optional(),
+        inactiveAccountsMonths: months('inactiveAccountsMonths').optional(),
         formDraftsDays: z.number().int().min(1).max(365).optional(),
-        inactiveAccountsMonths: z.number().int().min(1).max(120).optional(),
       })
       .optional(),
     privacy: z

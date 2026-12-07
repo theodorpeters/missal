@@ -12,3 +12,4 @@ export * from './lib/classes';
 export * from './lib/accounts';
 export * from './lib/schemas';
 export * from './lib/api-types';
+export * from './lib/retention';
