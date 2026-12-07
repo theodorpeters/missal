@@ -49,7 +49,7 @@ export class DeviceSetsController {
   }
 
   @Post()
-  @RequirePermission('device.manage')
+  @RequirePermission('device_set.manage')
   create(
     @Ctx() ctx: SchoolContext,
     @Body(new ZodPipe(deviceSetInputSchema)) input: DeviceSetInput,
@@ -60,7 +60,7 @@ export class DeviceSetsController {
 
   @Put(':id')
   @HttpCode(204)
-  @RequirePermission('device.manage')
+  @RequirePermission('device_set.manage')
   update(
     @Ctx() ctx: SchoolContext,
     @Param('id', uuid) id: string,
@@ -72,7 +72,7 @@ export class DeviceSetsController {
 
   @Delete(':id')
   @HttpCode(204)
-  @RequirePermission('device.manage')
+  @RequirePermission('device_set.manage')
   remove(
     @Ctx() ctx: SchoolContext,
     @Param('id', uuid) id: string,
@@ -83,7 +83,7 @@ export class DeviceSetsController {
 
   @Post(':id/devices')
   @HttpCode(200)
-  @RequirePermission('device.manage')
+  @RequirePermission('device_set.manage')
   addDevices(
     @Ctx() ctx: SchoolContext,
     @Param('id', uuid) id: string,
@@ -94,7 +94,7 @@ export class DeviceSetsController {
   }
 
   @Delete(':id/devices/:deviceId')
-  @RequirePermission('device.manage')
+  @RequirePermission('device_set.manage')
   removeDevice(
     @Ctx() ctx: SchoolContext,
     @Param('id', uuid) id: string,

@@ -13,6 +13,8 @@ import {
 } from '@missal/db';
 import {
   can,
+  type Permission,
+  type Scope,
   type DashboardCard,
   type DashboardResponse,
 } from '@missal/domain';
@@ -46,8 +48,15 @@ export class DashboardService {
       const p = ctx.permissions;
       const n = async (q: Promise<{ value: number }[]>) =>
         (await q)[0]?.value ?? 0;
+      /** Genau dieser Umfang, nicht „Schule deckt alles ab“. */
+      const has = (permission: Permission, scope: Scope) =>
+        p.get(permission)?.has(scope) ?? false;
+      // Kacheln zum Bestand sind für alle, die mit Geräten arbeiten. Lehrkräfte
+      // dürfen die ganze Schule sehen, ihre Startseite bleibt bei ihren Klassen.
+      const staff =
+        can(p, 'device.manage', 'school') || can(p, 'loan.handover', 'school');
 
-      if (can(p, 'device.view', 'school')) {
+      if (staff && can(p, 'device.view', 'school')) {
         cards.push({
           key: 'devicesAvailable',
           count: await n(
@@ -79,7 +88,7 @@ export class DashboardService {
           link: '/devices',
         });
       }
-      if (can(p, 'loan.view', 'school')) {
+      if (staff && can(p, 'loan.view', 'school')) {
         cards.push({
           key: 'openLoans',
           count: await n(
@@ -91,7 +100,7 @@ export class DashboardService {
           link: '/loans',
         });
       }
-      if (can(p, 'ticket.view', 'school')) {
+      if (staff && can(p, 'ticket.view', 'school')) {
         cards.push({
           key: 'openTickets',
           count: await n(
@@ -103,7 +112,7 @@ export class DashboardService {
           link: '/tickets',
         });
       }
-      if (can(p, 'user.view', 'school')) {
+      if (staff && can(p, 'user.view', 'school')) {
         cards.push({
           key: 'members',
           count: await n(
@@ -133,26 +142,26 @@ export class DashboardService {
           link: '/people',
         });
       }
-      if (ctx.membershipId && !can(p, 'device.view', 'school')) {
-        if (can(p, 'device.view', 'class'))
+      if (ctx.membershipId && !staff) {
+        if (ctx.roles.includes('teacher'))
           cards.push({
             key: 'classDevices',
             count: await this.classDevices(tx, ctx.membershipId),
             link: '/loans?group=active',
           });
-        if (can(p, 'device.view', 'children'))
+        if (has('device.view', 'children'))
           cards.push({
             key: 'childrenDevices',
             count: await this.childrenDevices(tx, ctx.membershipId),
             link: '/loans?group=active',
           });
-        if (can(p, 'device.view', 'own'))
+        if (has('device.view', 'own'))
           cards.push({
             key: 'myDevices',
             count: await this.openItems(tx, [ctx.membershipId]),
             link: '/loans?group=active',
           });
-        if (can(p, 'ticket.view', 'own')) {
+        if (has('ticket.view', 'own')) {
           cards.push({
             key: 'myTickets',
             count: await n(
@@ -174,14 +183,12 @@ export class DashboardService {
       const nextSteps: string[] = [];
       if (can(p, 'user.invite', 'school')) nextSteps.push('inviteStaff');
       // Die Oberfläche dafür gibt es bisher nur schulweit (Schul-Admin). Lehrkräfte
-      // dürfen laut Matrix Konten für ihre Klassen anlegen; die API kann das schon,
-      // die Klassenauswahl im Formular folgt in Phase 1.
+      // dürfen laut Matrix Konten für ihre Klassen anlegen; die API kann das schon.
       if (can(p, 'user.create_without_email', 'school'))
         nextSteps.push('createStudentAccounts');
       if (ctx.roles.includes('guardian')) nextSteps.push('guardianInfo');
       if (ctx.roles.includes('student')) nextSteps.push('noDevicesYet');
       if (can(p, 'device.manage', 'school')) nextSteps.push('addDevices');
-      nextSteps.push('phaseOne');
       return { cards, nextSteps };
     });
   }

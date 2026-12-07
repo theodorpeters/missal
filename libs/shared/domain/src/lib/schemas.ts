@@ -4,6 +4,7 @@ import {
   MIN_PASSWORD_LENGTH,
   SCHOOL_SLUG_PATTERN,
 } from './accounts';
+import { TEACHER_SCOPES } from './permissions';
 import { SCHOOL_ROLES } from './roles';
 
 /**
@@ -53,6 +54,11 @@ export const schoolSettingsSchema = z
           .optional(),
         depositNote: z.string().max(500).optional(),
         shortTermRequiresAgreement: z.boolean().optional(),
+      })
+      .optional(),
+    people: z
+      .object({
+        teacherScope: z.enum(TEACHER_SCOPES).optional(),
       })
       .optional(),
     appointments: z

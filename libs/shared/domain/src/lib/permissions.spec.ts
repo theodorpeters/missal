@@ -25,7 +25,7 @@ const MATRIX: Record<
   'support.grant': ['S', '-', '-', '-', '-'],
   'audit.view': ['S', '-', '-', '-', '-'],
   'report.export': ['S', '-', '-', '-', '-'],
-  'user.view': ['S', 'S', 'K', 'E', 'E+Ki'],
+  'user.view': ['S', 'S', 'S', 'E', 'E+Ki'],
   'user.invite': ['S', '-', 'K', '-', '-'],
   'user.create_without_email': ['S', '-', 'K', '-', '-'],
   'user.import': ['S', '-', '-', '-', '-'],
@@ -34,12 +34,13 @@ const MATRIX: Record<
   'user.export_own': ['E', 'E', 'E', 'E', 'E'],
   'class.manage': ['S', '-', '-', '-', '-'],
   'guardian.manage': ['S', '-', '-', '-', '-'],
-  'device.view': ['S', 'S', 'K', 'E', 'Ki'],
+  'device.view': ['S', 'S', 'S', 'E', 'Ki'],
   'device.manage': ['S', '-', '-', '-', '-'],
   'device.import_export': ['S', '-', '-', '-', '-'],
   'device.labels.print': ['S', 'S', '-', '-', '-'],
+  'device_set.manage': ['S', 'S', '-', '-', '-'],
   'loan.request': ['S', '-', 'E', 'E', '-'],
-  'loan.view': ['S', 'S', 'K', 'E', 'Ki'],
+  'loan.view': ['S', 'S', 'S', 'E', 'Ki'],
   'loan.approve': ['S', '-', '-', '-', '-'],
   'loan.assign_device': ['S', 'S', '-', '-', '-'],
   'loan.handover': ['S', 'S', '-', '-', '-'],
@@ -53,9 +54,9 @@ const MATRIX: Record<
   'appointment.book': ['S', 'S', 'E', 'E', '-'],
   'appointment.day_list': ['S', 'S', '-', '-', '-'],
   'appointment.attendance': ['S', 'S', '-', '-', '-'],
-  'ticket.create': ['S', 'S', 'K', 'E', '-'],
-  'ticket.view': ['S', 'S', 'K', 'E', '-'],
-  'ticket.reply': ['S', 'S', 'K', 'E', '-'],
+  'ticket.create': ['S', 'S', 'S', 'E', '-'],
+  'ticket.view': ['S', 'S', 'S', 'E', '-'],
+  'ticket.reply': ['S', 'S', 'S', 'E', '-'],
   'ticket.internal': ['S', 'S', '-', '-', '-'],
   'ticket.manage': ['S', 'S', '-', '-', '-'],
   'ticket.damage_cause': ['S', '-', '-', '-', '-'],
@@ -111,10 +112,30 @@ describe('permissionsFor', () => {
     const perms = permissionsFor(['teacher', 'device_issuer']);
     expect(can(perms, 'loan.handover')).toBe(true);
     expect(can(perms, 'user.invite', 'class')).toBe(true);
-    expect([...(perms.get('user.view') ?? [])].sort()).toEqual([
-      'class',
-      'school',
-    ]);
+    expect([...(perms.get('user.view') ?? [])].sort()).toEqual(['school']);
+  });
+
+  it('beschränkt Lehrkräfte auf ihre Klassen, wenn die Schule das einstellt', () => {
+    const wide = permissionsFor(['teacher']);
+    expect(can(wide, 'loan.view', 'school')).toBe(true);
+    const narrow = permissionsFor(['teacher'], { teacherScope: 'class' });
+    for (const p of [
+      'user.view',
+      'device.view',
+      'loan.view',
+      'ticket.create',
+      'ticket.view',
+      'ticket.reply',
+    ] as const) {
+      expect(can(narrow, p, 'school')).toBe(false);
+      expect(can(narrow, p, 'class')).toBe(true);
+    }
+    expect(can(narrow, 'user.invite', 'class')).toBe(true);
+    // Andere Rollen bleiben unberührt.
+    const both = permissionsFor(['teacher', 'device_issuer'], {
+      teacherScope: 'class',
+    });
+    expect(can(both, 'loan.view', 'school')).toBe(true);
   });
 
   it('lässt die Schule zusätzliche Genehmigende festlegen', () => {
@@ -130,7 +151,7 @@ describe('permissionsFor', () => {
 });
 
 describe('can', () => {
-  const perms = permissionsFor(['teacher']);
+  const perms = permissionsFor(['teacher'], { teacherScope: 'class' });
   it('prüft ohne Umfang nur, ob die Berechtigung existiert', () => {
     expect(can(perms, 'ticket.view')).toBe(true);
     expect(can(perms, 'device.manage')).toBe(false);

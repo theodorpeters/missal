@@ -29,6 +29,7 @@ export const PERMISSIONS = [
   'device.manage',
   'device.import_export',
   'device.labels.print',
+  'device_set.manage',
   // Ausleihe und Verträge
   'loan.request',
   'loan.view',
@@ -116,6 +117,7 @@ export const ROLE_PERMISSIONS: Record<SchoolRole, PermissionGrant> = {
     'user.export_own': E,
     'device.view': S,
     'device.labels.print': S,
+    'device_set.manage': S,
     'loan.view': S,
     'loan.assign_device': S,
     'loan.handover': S,
@@ -132,19 +134,19 @@ export const ROLE_PERMISSIONS: Record<SchoolRole, PermissionGrant> = {
     'dashboard.view': S,
   },
   teacher: {
-    'user.view': K,
+    'user.view': S,
     'user.invite': K,
     'user.create_without_email': K,
     'user.export_own': E,
-    'device.view': K,
+    'device.view': S,
     'loan.request': E,
-    'loan.view': K,
+    'loan.view': S,
     'loan.cancel': E,
     'agreement.sign': E,
     'appointment.book': E,
-    'ticket.create': K,
-    'ticket.view': K,
-    'ticket.reply': K,
+    'ticket.create': S,
+    'ticket.view': S,
+    'ticket.reply': S,
     'dashboard.view': E,
   },
   student: {
@@ -171,9 +173,33 @@ export const ROLE_PERMISSIONS: Record<SchoolRole, PermissionGrant> = {
   },
 };
 
-/** Einstellbar pro Schule: Wer darf Ausleihen genehmigen? (Teil A, 5.2) */
+/** Was Lehrkräfte sehen: die ganze Schule (Standard) oder nur ihre Klassen. */
+export const TEACHER_SCOPES = ['school', 'class'] as const;
+export type TeacherScope = (typeof TEACHER_SCOPES)[number];
+
+/** Diese Berechtigungen der Lehrkraft gelten mit `teacherScope: 'class'` nur für eigene Klassen. */
+const TEACHER_WIDE: readonly Permission[] = [
+  'user.view',
+  'device.view',
+  'loan.view',
+  'ticket.create',
+  'ticket.view',
+  'ticket.reply',
+];
+
+const TEACHER_CLASS_ONLY: PermissionGrant = Object.fromEntries(
+  Object.entries(ROLE_PERMISSIONS.teacher).map(([p, scopes]) => [
+    p,
+    TEACHER_WIDE.includes(p as Permission) ? K : scopes,
+  ]),
+) as PermissionGrant;
+
+/** Einstellbar pro Schule. */
 export interface PermissionSettings {
+  /** Wer darf Ausleihen genehmigen? (Teil A, 5.2) */
   approverRoles?: ReadonlyArray<'school_admin' | 'device_issuer' | 'teacher'>;
+  /** Sehen Lehrkräfte die ganze Schule oder nur ihre Klassen? Standard: ganze Schule. */
+  teacherScope?: TeacherScope;
 }
 
 export type PermissionSet = ReadonlyMap<Permission, ReadonlySet<Scope>>;
@@ -201,7 +227,14 @@ export function permissionsFor(
   settings: PermissionSettings = {},
 ): PermissionSet {
   const result = new Map<Permission, Set<Scope>>();
-  for (const role of roles) addGrant(result, ROLE_PERMISSIONS[role]);
+  for (const role of roles) {
+    addGrant(
+      result,
+      role === 'teacher' && settings.teacherScope === 'class'
+        ? TEACHER_CLASS_ONLY
+        : ROLE_PERMISSIONS[role],
+    );
+  }
 
   const approvers = settings.approverRoles ?? ['school_admin'];
   if (roles.includes('device_issuer') && approvers.includes('device_issuer')) {
