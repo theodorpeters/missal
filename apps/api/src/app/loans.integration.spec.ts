@@ -106,13 +106,14 @@ describe('Ausleihe: kompletter Ablauf', () => {
     expect(res.body.fields).toEqual({ dueOn: 'validation.required' });
   });
 
-  it('zeigt die Ausleihe nicht fremden Eltern, Lehrkräften oder Schulen', async () => {
+  it('zeigt die Ausleihe nicht fremden Eltern oder Schulen', async () => {
     expect((await student.get(`/api/school/loans/${loanId}`)).status).toBe(200);
     // Eva Muster ist Mutter von Max, nicht von Sam.
     expect((await guardian.get(`/api/school/loans/${loanId}`)).status).toBe(
       404,
     );
-    expect((await teacher.get(`/api/school/loans/${loanId}`)).status).toBe(404);
+    // Lehrkräfte sehen standardmäßig die ganze Schule.
+    expect((await teacher.get(`/api/school/loans/${loanId}`)).status).toBe(200);
     expect((await adminB.get(`/api/school/loans/${loanId}`)).status).toBe(404);
   });
 

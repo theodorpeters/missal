@@ -72,9 +72,10 @@ describe('Geräteliste', () => {
     );
   });
 
-  it('ist für Lehrkräfte gesperrt (sie sehen Geräte später über Ausleihen)', async () => {
-    expect((await teacher.get('/api/school/devices')).status).toBe(403);
-    expect((await teacher.get('/api/school/device-models')).status).toBe(403);
+  it('zeigt Lehrkräften die Liste, ändern dürfen sie nichts', async () => {
+    expect((await teacher.get('/api/school/devices')).status).toBe(200);
+    const res = await teacher.post('/api/school/devices', {});
+    expect(res.status).toBe(403);
   });
 
   it('zeigt keiner Schule die Geräte einer anderen', async () => {
