@@ -56,7 +56,7 @@ sequenceDiagram
 ```
 
 - **`AccessGuard`** (`apps/api/src/core/context/access.guard.ts`) gilt global für jede Route. Ausnahmen erklären Decorators: `@Public()`, `@NoSchool()`, `@AllowDuringSetup()`, `@PlatformOnly()`.
-- **Berechtigungen** sind Code, nicht Datenbank: `libs/shared/domain/src/lib/permissions.ts` bündelt Rollen zu Berechtigungen mit Reichweite (`school`, `class`, `children`, `own`). Die Datenbank speichert nur Rollennamen. Welche Rollen Ausleihen genehmigen, stellt jede Schule ein.
+- **Berechtigungen** sind Code, nicht Datenbank: `libs/shared/domain/src/lib/permissions.ts` bündelt Rollen zu Berechtigungen mit Reichweite (`school`, `class`, `children`, `own`). Die Datenbank speichert nur Rollennamen. Welche Rollen Ausleihen genehmigen und ob Lehrkräfte die ganze Schule oder nur ihre Klassen sehen (`people.teacherScope`), stellt jede Schule ein.
 - **Reichweite** („nur eigene Klassen“) prüft der Controller, nicht RLS. RLS trennt Schulen, die API trennt Rollen. Das hält die Policies einfach.
 - **Support-Zugriff** der Plattform auf eine Schule braucht eine Freigabe der Schule (`support_grants`) und läuft in einer lesenden Transaktion.
 - **Fehler** haben einen festen Code (`ERROR_CODES` in `api-types.ts`). Die Web-App übersetzt den Code in einen Text (`errors.<CODE>`), Feldfehler aus Zod kommen als i18n-Schlüssel zurück.
@@ -106,7 +106,7 @@ sequenceDiagram
 
 ## Gerätesätze
 
-- Klassensätze, Koffer und Ladewagen (`device_sets`) fassen Geräte zusammen; ein Gerät gehört zu höchstens einem Satz (`devices.device_set_id`). Sehen darf sie, wer Geräte der ganzen Schule sieht, ändern nur `device.manage` (Schul-Admin).
+- Klassensätze, Koffer und Ladewagen (`device_sets`) fassen Geräte zusammen; ein Gerät gehört zu höchstens einem Satz (`devices.device_set_id`). Sehen darf sie, wer Geräte der ganzen Schule sieht, ändern `device_set.manage` (Schul-Admin und Geräteausgabe).
 - **Als Einheit ausleihen:** Beim Zuweisen wählt die Geräteausgabe einen Satz; alle gerade verfügbaren Geräte daraus kommen in die Ausleihe (höchstens 100). Die Ausleihe zeigt bei jedem Gerät, aus welchem Satz es stammt. Es gibt bewusst keine eigene Satz-Ausleihe: Zurückgegeben und geprüft wird weiter Gerät für Gerät.
 - Auflösen eines Satzes lässt die Geräte im Inventar. Hinzufügen und Herausnehmen steht im Verlauf des Geräts (`device.set_add`, `device.set_remove`).
 
@@ -121,7 +121,7 @@ sequenceDiagram
 
 ## Problemmeldungen (Tickets)
 
-- **Melden:** wer `ticket.create` hat; Schüler und Lehrkräfte nur zu Geräten, die sie (oder ihre Klasse) gerade ausgeliehen haben, das Personal zu jedem Gerät. Jede Schule zählt eigene Nummern (#1, #2 …, vergeben unter Advisory-Lock). Neue Meldungen gehen per E-Mail an die Geräteausgabe.
+- **Melden:** wer `ticket.create` hat; Schüler nur zu Geräten, die sie gerade ausgeliehen haben, Lehrkräfte je nach Einstellung zu allen Geräten oder zu denen ihrer Klassen, das Personal zu jedem Gerät. Jede Schule zählt eigene Nummern (#1, #2 …, vergeben unter Advisory-Lock). Neue Meldungen gehen per E-Mail an die Geräteausgabe.
 - **Sehen:** nach Reichweite von `ticket.view` (eigene, Klasse, Schule). Interne Notizen nur mit `ticket.internal`; die meldende Person sieht sie nie.
 - **Bearbeiten:** nur über den Ticket-Automaten (`POST /tickets/:id/actions`, Body mit `event`). Meldende dürfen ihr gelöstes Ticket schließen oder wieder öffnen, alles andere braucht `ticket.manage`; die Ursache (`damage_cause`) setzt nur der Schul-Admin. Antwortet die meldende Person, während das Ticket auf sie wartet, geht es von selbst zurück in die Prüfung.
 - **Gerätestatus:** „Reparatur starten“ setzt das Gerät auf „in Reparatur“ (geht nicht, solange es ausgeliehen ist: `DEVICE_ON_LOAN`); „gelöst“ aus der Reparatur setzt es auf verfügbar oder defekt. Rückgabe mit „Schaden festgestellt“ legt je Gerät automatisch ein Ticket mit Bezug zur Ausleihe an.

@@ -10,14 +10,14 @@ Missal verwaltet Leihgeräte an Schulen: Inventar, Ausleihe mit Vertrag (bei Min
 
 ## Rollen
 
-| Rolle                   | Schlüssel         | Kurz                                                    |
-| ----------------------- | ----------------- | ------------------------------------------------------- |
-| Plattform-Admin         | `isPlatformAdmin` | legt Schulen an, sieht keine Personendaten, 2FA Pflicht |
-| Schul-Admin             | `school_admin`    | alles in der eigenen Schule, 2FA Pflicht                |
-| Geräteausgabe           | `device_issuer`   | Inventar, Ausgabe, Rücknahme, Termine, Tickets          |
-| Lehrkraft               | `teacher`         | eigene Klassen: Personen, Geräte, Meldungen             |
-| Schüler/in              | `student`         | eigene Geräte, Meldungen, Termine                       |
-| Erziehungsberechtigte/r | `guardian`        | Geräte und Verträge der eigenen Kinder                  |
+| Rolle                   | Schlüssel         | Kurz                                                                                      |
+| ----------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| Plattform-Admin         | `isPlatformAdmin` | legt Schulen an, sieht keine Personendaten, 2FA Pflicht                                   |
+| Schul-Admin             | `school_admin`    | alles in der eigenen Schule, 2FA Pflicht                                                  |
+| Geräteausgabe           | `device_issuer`   | Inventar, Gerätesätze, Ausgabe, Rücknahme, Termine, Tickets                               |
+| Lehrkraft               | `teacher`         | sieht Personen, Geräte, Ausleihen, Meldungen der Schule (einstellbar: nur eigene Klassen) |
+| Schüler/in              | `student`         | eigene Geräte, Meldungen, Termine                                                         |
+| Erziehungsberechtigte/r | `guardian`        | Geräte und Verträge der eigenen Kinder                                                    |
 
 Eine Person kann an mehreren Schulen Mitglied sein und mehrere Rollen haben. Die vollständige Matrix steht in `libs/shared/domain/src/lib/permissions.ts`; `permissions.spec.ts` testet jede Zeile.
 
@@ -72,7 +72,8 @@ Noch nicht entschieden, also nicht „einfach festlegen“, sondern nachfragen:
 - Brauchen Eltern ein Konto, oder reicht ein Link zum Unterschreiben? (Entschieden: Eine am Bildschirm gezeichnete Unterschrift reicht der Ziehenschule.)
 - Wer genehmigt Ausleihen (Schul-Admin, Geräteausgabe, Klassenleitung)? Derzeit Einstellung pro Schule, Standard: Schul-Admin.
 - Löschfristen für Ausleihen, Tickets, Audit-Log und inaktive Konten (Datenschutzbeauftragte/r).
-- „Eigene Klassen“ der Lehrkraft: nur Klassenleitung oder alle Unterrichtenden? Das Schema kann beides (`class_staff.kind`).
+- Entschieden: Lehrkräfte sehen die ganze Schule (`people.teacherScope`, Standard `school`). Stellt eine Schule `class` ein, gelten Klassenleitung und Unterrichtende als „eigene Klassen“.
+- Entschieden: Die Geräteausgabe verwaltet Gerätesätze (`device_set.manage`).
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
