@@ -6,4 +6,5 @@ export * from './loans';
 export * from './tickets';
 export * from './appointments';
 export * from './platform';
+export * from './stats';
 export type * from './types';

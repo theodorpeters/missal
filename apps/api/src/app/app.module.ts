@@ -42,6 +42,8 @@ import { LoansService } from '../modules/loans/loans.service';
 import { LoanRemindersScheduler } from '../modules/loans/loan-reminders.scheduler';
 import { LoanRemindersService } from '../modules/loans/loan-reminders.service';
 import { RetentionService } from '../modules/school/retention.service';
+import { StatsController } from '../modules/school/stats.controller';
+import { StatsService } from '../modules/school/stats.service';
 import {
   PublicInvitationsController,
   SchoolInvitationsController,
@@ -54,10 +56,7 @@ import { DashboardService } from '../modules/school/dashboard.service';
 import { MembersController } from '../modules/school/members.controller';
 import { SchoolController } from '../modules/school/school.controller';
 
-/**
- * Fachmodule liegen unter src/modules/. Phase 1: Inventar und Ausleihe sind da,
- * Termine und Tickets folgen (docs/phase-1.md).
- */
+/** Fachmodule liegen unter src/modules/ (Stand: docs/phase-1.md). */
 @Module({
   imports: [
     ConfigModule,
@@ -94,6 +93,7 @@ import { SchoolController } from '../modules/school/school.controller';
     ClassImportController,
     SchoolSettingsController,
     AgreementTemplatesController,
+    StatsController,
   ],
   providers: [
     UserAccountsService,
@@ -107,6 +107,7 @@ import { SchoolController } from '../modules/school/school.controller';
     ClassesService,
     ClassImportService,
     AgreementsService,
+    StatsService,
     RetentionService,
     LoanRemindersService,
     LoanRemindersScheduler,
