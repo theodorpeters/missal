@@ -34,7 +34,10 @@ import { DeviceSetsController } from '../modules/inventory/device-sets.controlle
 import { DeviceSetsService } from '../modules/inventory/device-sets.service';
 import { AgreementTemplatesController } from '../modules/loans/agreement-templates.controller';
 import { AgreementsService } from '../modules/loans/agreements.service';
-import { LoansController } from '../modules/loans/loans.controller';
+import {
+  LinkSigningController,
+  LoansController,
+} from '../modules/loans/loans.controller';
 import { LoansService } from '../modules/loans/loans.service';
 import { LoanRemindersScheduler } from '../modules/loans/loan-reminders.scheduler';
 import { LoanRemindersService } from '../modules/loans/loan-reminders.service';
@@ -81,6 +84,7 @@ import { SchoolController } from '../modules/school/school.controller';
     AccessoriesController,
     QrController,
     LoansController,
+    LinkSigningController,
     DeviceSetsController,
     TicketsController,
     AppointmentsController,
