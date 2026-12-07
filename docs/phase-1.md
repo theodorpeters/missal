@@ -2,17 +2,17 @@
 
 Ziel: Missal deckt den Alltag der Geräteausgabe ab, sodass der Pilot an der Ziehenschule starten kann. Jeder Schritt ist für sich fertig (Code, Tests, Doku) und kommt als eigener Pull Request.
 
-| #   | Schritt                                                                                                                                       | Stand         |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| 1   | **Inventar:** Geräte, Modelle, Standorte, Zubehör, Status, Verlauf, CSV, QR-Etiketten, Fundseite                                              | fertig        |
-| 2   | **Ausleihe, Server:** beantragen, genehmigen, Gerät zuweisen, ausgeben, zurücknehmen, verlängern, abschließen                                 | fertig        |
-| 3   | **Ausleihe, Oberfläche:** Liste, Antrag, Detailseite mit allen Schritten, Übergabeprotokoll                                                   | fertig        |
-| 4   | **Überfällige Ausleihen:** täglicher Lauf, Hinweise per E-Mail an Ausleihende und Geräteausgabe                                               | fertig        |
-| 5   | **Vertrag und Unterschrift:** Vorlage der Schule, Unterschrift am Bildschirm, Eltern bei Minderjährigen, Papier-Scan als Alternative (Garage) | Server fertig |
-| 6   | **Gerätesätze:** Koffer und Ladewagen als Einheit ausleihen                                                                                   | offen         |
-| 7   | **Probleme (Tickets):** melden mit Foto, Kommentare, Reparatur setzt den Gerätestatus                                                         | offen         |
-| 8   | **Termine:** Sprechzeiten, Buchung, Tagesliste, Anwesenheit                                                                                   | offen         |
-| 9   | **Schule verwalten:** Klassen, Klassenlisten per CSV, Eltern verknüpfen, Einstellungsseite                                                    | offen         |
+| #   | Schritt                                                                                                                                       | Stand                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| 1   | **Inventar:** Geräte, Modelle, Standorte, Zubehör, Status, Verlauf, CSV, QR-Etiketten, Fundseite                                              | fertig                                  |
+| 2   | **Ausleihe, Server:** beantragen, genehmigen, Gerät zuweisen, ausgeben, zurücknehmen, verlängern, abschließen                                 | fertig                                  |
+| 3   | **Ausleihe, Oberfläche:** Liste, Antrag, Detailseite mit allen Schritten, Übergabeprotokoll                                                   | fertig                                  |
+| 4   | **Überfällige Ausleihen:** täglicher Lauf, Hinweise per E-Mail an Ausleihende und Geräteausgabe                                               | fertig                                  |
+| 5   | **Vertrag und Unterschrift:** Vorlage der Schule, Unterschrift am Bildschirm, Eltern bei Minderjährigen, Papier-Scan als Alternative (Garage) | Unterschrift fertig, PDF und Scan offen |
+| 6   | **Gerätesätze:** Koffer und Ladewagen als Einheit ausleihen                                                                                   | offen                                   |
+| 7   | **Probleme (Tickets):** melden mit Foto, Kommentare, Reparatur setzt den Gerätestatus                                                         | offen                                   |
+| 8   | **Termine:** Sprechzeiten, Buchung, Tagesliste, Anwesenheit                                                                                   | offen                                   |
+| 9   | **Schule verwalten:** Klassen, Klassenlisten per CSV, Eltern verknüpfen, Einstellungsseite                                                    | offen                                   |
 
 ## Annahmen, solange Rückfragen offen sind
 

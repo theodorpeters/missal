@@ -186,6 +186,14 @@ export const appRoutes: Route[] = [
                   ),
               },
               {
+                path: 'agreement',
+                canActivate: [permissionGuard('agreement.template.manage')],
+                loadComponent: () =>
+                  import('./features/loans/agreement-template.page').then(
+                    (m) => m.AgreementTemplatePage,
+                  ),
+              },
+              {
                 path: ':id',
                 loadComponent: () =>
                   import('./features/loans/loan-detail.page').then(
