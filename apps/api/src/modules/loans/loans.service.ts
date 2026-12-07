@@ -51,7 +51,7 @@ import { AuditService } from '../../core/audit/audit.service';
 import type { SchoolContext } from '../../core/context/request-context';
 import { TenantDb } from '../../core/database/tenant-db.service';
 import { ApiException } from '../../core/errors/api-exception';
-import { AgreementsService } from './agreements.service';
+import { AgreementsService, type AgreementFile } from './agreements.service';
 
 type LoanRow = typeof loans.$inferSelect;
 type Checklist = {
@@ -472,26 +472,67 @@ export class LoansService {
         input,
         requestId,
       );
-      if (complete) {
-        const next = transition(
-          loanMachine,
-          loan.status,
-          'signatures_complete',
-          SYSTEM,
-        );
-        await tx
-          .update(loans)
-          .set({ status: next, version: loan.version + 1 })
-          .where(eq(loans.id, id));
-        await this.audit.recordSystem(tx, ctx.school.id, {
-          action: 'loan.signatures_complete',
-          entityType: 'loan',
-          entityId: id,
-          before: { status: loan.status },
-          after: { status: next },
-        });
-      }
+      if (complete) await this.signaturesComplete(tx, ctx, loan);
       return this.loadDetail(tx, ctx, id);
+    });
+  }
+
+  /** Papiervertrag als Scan hochladen; danach ist die Ausleihe abholbereit. */
+  uploadAgreementScan(
+    ctx: SchoolContext,
+    id: string,
+    bytes: Buffer,
+    requestId?: string,
+  ): Promise<LoanDetail> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [loan] = await tx
+        .select()
+        .from(loans)
+        .where(eq(loans.id, id))
+        .for('update');
+      if (!loan || !(await this.mayAct(tx, ctx, 'loan.view', loan)))
+        throw new ApiException('NOT_FOUND');
+      if (loan.status !== 'awaiting_signature')
+        throw new ApiException('CONFLICT');
+      await this.agreements.uploadScan(tx, ctx, loan, bytes, requestId);
+      await this.signaturesComplete(tx, ctx, loan);
+      return this.loadDetail(tx, ctx, id);
+    });
+  }
+
+  /** Vertrag als Datei (PDF, Scan oder Entwurf zum Ausdrucken). */
+  agreementDocument(ctx: SchoolContext, id: string): Promise<AgreementFile> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [loan] = await tx.select().from(loans).where(eq(loans.id, id));
+      if (!loan || !(await this.mayAct(tx, ctx, 'loan.view', loan)))
+        throw new ApiException('NOT_FOUND');
+      const file = await this.agreements.document(tx, loan);
+      if (!file) throw new ApiException('NOT_FOUND');
+      return file;
+    });
+  }
+
+  private async signaturesComplete(
+    tx: Transaction,
+    ctx: SchoolContext,
+    loan: LoanRow,
+  ): Promise<void> {
+    const next = transition(
+      loanMachine,
+      loan.status,
+      'signatures_complete',
+      SYSTEM,
+    );
+    await tx
+      .update(loans)
+      .set({ status: next, version: loan.version + 1 })
+      .where(eq(loans.id, loan.id));
+    await this.audit.recordSystem(tx, ctx.school.id, {
+      action: 'loan.signatures_complete',
+      entityType: 'loan',
+      entityId: loan.id,
+      before: { status: loan.status },
+      after: { status: next },
     });
   }
 

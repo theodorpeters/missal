@@ -8,7 +8,13 @@ import {
   Post,
   Query,
   Req,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import {
   assignLoanSchema,
   cancelLoanSchema,
@@ -23,6 +29,7 @@ import {
   type LoanDetail,
   type LoanListQuery,
   type LoanListResponse,
+  SCAN_MAX_BYTES,
   signAgreementSchema,
   type SignAgreementInput,
 } from '@missal/domain';
@@ -178,6 +185,45 @@ export class LoansController {
     @Req() req: Req,
   ): Promise<LoanDetail> {
     return this.loans.sign(ctx, id, body, req.id);
+  }
+
+  /** Vertrag herunterladen: fertig als PDF oder Scan, sonst Entwurf zum Ausdrucken. */
+  @Get(':id/agreement')
+  @RequirePermission('loan.view')
+  async agreement(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.loans.agreementDocument(ctx, id);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="leihvertrag-${id.slice(0, 8)}.${file.extension}"`,
+    );
+    res.setHeader('Cache-Control', 'private, no-store');
+    return new StreamableFile(file.body);
+  }
+
+  /** Scan eines unterschriebenen Papiervertrags (PDF, JPEG, PNG; höchstens 10 MB). */
+  @Post(':id/agreement/scan')
+  @HttpCode(200)
+  @RequirePermission('agreement.upload_paper')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: SCAN_MAX_BYTES, files: 1 } }),
+  )
+  uploadScan(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    if (!file) {
+      throw new ApiException('VALIDATION_FAILED', {
+        file: 'agreements.validation.scan',
+      });
+    }
+    return this.loans.uploadAgreementScan(ctx, id, file.buffer, req.id);
   }
 
   @Post(':id/extend')

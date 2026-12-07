@@ -104,6 +104,33 @@ export class Client {
     );
   }
 
+  /** Datei laden; `body` ist dann ein Buffer. */
+  async getFile(path: string) {
+    return this.remember(
+      await this.send(
+        request(this.app.getHttpServer())
+          .get(path)
+          .buffer(true)
+          .parse((res, done) => {
+            const chunks: Buffer[] = [];
+            res.on('data', (c: Buffer) => chunks.push(c));
+            res.on('end', () => done(null, Buffer.concat(chunks)));
+          }),
+      ),
+    );
+  }
+
+  /** Datei als multipart/form-data hochladen. */
+  async upload(path: string, field: string, file: Buffer, filename: string) {
+    return this.remember(
+      await this.send(
+        request(this.app.getHttpServer())
+          .post(path)
+          .attach(field, file, filename),
+      ),
+    );
+  }
+
   async delete(path: string) {
     return this.remember(
       await this.send(request(this.app.getHttpServer()).delete(path)),

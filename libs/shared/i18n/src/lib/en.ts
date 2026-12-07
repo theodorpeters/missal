@@ -351,6 +351,16 @@ export const en: Translations = {
   },
   loans: {
     agreement: {
+      download: 'Download agreement',
+      downloadDraft: 'Download for printing',
+      paperTitle: 'Sign on paper instead',
+      paperHelp:
+        'Print the agreement, have everyone sign it and then upload a scan or photo (PDF, JPG or PNG, at most 10 MB).',
+      paperFile: 'Choose scan or photo',
+      paperChosen: 'Selected: {{name}}',
+      paperUpload: 'Upload',
+      paperDone: 'Signed on paper, checked by {{name}} on {{date}}.',
+      signedOnPaper: 'signed on paper',
       title: 'Loan agreement',
       text: 'Agreement text',
       roles: { borrower: 'Borrower', guardian: 'Parent' },
@@ -468,6 +478,7 @@ export const en: Translations = {
       loan_assign_device: 'Device assigned, waiting for signatures',
       agreement_sign: 'Signature',
       loan_signatures_complete: 'All signatures collected',
+      agreement_paper_scan: 'Paper agreement uploaded',
       loan_mark_overdue: 'Became overdue',
     },
     validation: {
@@ -555,6 +566,14 @@ export const en: Translations = {
     clear: 'Clear',
   },
   agreements: {
+    pdf: {
+      draft: 'DRAFT – not fully signed yet',
+      signatures: 'Signatures',
+      signedOnScreen: 'Signed on screen on {{date}}',
+      signHere: 'Place, date, signature',
+      checksum: 'Checksum of the agreement text (SHA-256)',
+      page: 'Page {{page}} of {{pages}}',
+    },
     template: {
       title: 'Agreement template',
       intro:
@@ -593,6 +612,7 @@ export const en: Translations = {
       '- {{inventoryNumber}}: {{device}}, serial number {{serialNumber}}',
     openEnd: 'until further notice',
     validation: {
+      scan: 'Please upload a PDF, JPG or PNG of at most 10 MB.',
       unknownPlaceholder:
         'The template contains an unknown placeholder. Only the placeholders from the list are allowed.',
       image: 'The signature could not be read. Please try again.',

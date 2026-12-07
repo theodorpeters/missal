@@ -57,9 +57,18 @@ export type AgreementTemplateInput = z.infer<typeof agreementTemplateSchema>;
 export const SIGNER_ROLES = ['borrower', 'guardian', 'school'] as const;
 export type SignerRole = (typeof SIGNER_ROLES)[number];
 
-/** Größe einer gezeichneten Unterschrift als PNG. */
-export const SIGNATURE_MAX_BYTES = 150_000;
+/** Größe einer gezeichneten Unterschrift als PNG (passt base64 in die 100-KB-Grenze für JSON). */
+export const SIGNATURE_MAX_BYTES = 60_000;
 export const SIGNATURE_PREFIX = 'data:image/png;base64,';
+
+/** Scan eines Papiervertrags: PDF oder Foto, höchstens 10 MB. */
+export const SCAN_MAX_BYTES = 10 * 1024 * 1024;
+export const SCAN_TYPES = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+} as const;
+export type ScanType = keyof typeof SCAN_TYPES;
 
 export const signAgreementSchema = z.object({
   /** Prüfsumme des Texts, den die Person gesehen hat. */

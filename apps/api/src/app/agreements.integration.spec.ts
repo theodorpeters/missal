@@ -138,6 +138,14 @@ describe('Unterschrift: volljährig, selbst', () => {
     expect(own.body.agreement.inPerson).toEqual([]);
   });
 
+  it('als Entwurf zum Ausdrucken herunterladbar', async () => {
+    const res = await student.getFile(`/api/school/loans/${loan.id}/agreement`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    expect(res.headers['content-disposition']).toContain('.pdf');
+    expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
   it('prüft Text und Bild', async () => {
     const sha = loan.body.agreement.contentSha256;
     const stale = await student.post(`/api/school/loans/${loan.id}/sign`, {
@@ -174,6 +182,10 @@ describe('Unterschrift: volljährig, selbst', () => {
         'loan.signatures_complete',
       ]),
     );
+    const pdf = await student.getFile(`/api/school/loans/${loan.id}/agreement`);
+    expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    // Mit Unterschrift ist die Datei größer als der Entwurf ohne Bild.
+    expect((pdf.body as Buffer).length).toBeGreaterThan(1500);
     const again = await student.post(`/api/school/loans/${loan.id}/sign`, {
       contentSha256: loan.body.agreement.contentSha256,
       image: PNG,
@@ -243,6 +255,63 @@ describe('Unterschrift: minderjährig, mit Elternteil', () => {
     });
     expect(res.body.status).toBe('ready_for_pickup');
     expect(res.body.agreement.status).toBe('completed');
+  });
+});
+
+describe('Papiervertrag', () => {
+  let loan: {
+    id: string;
+    body: LoanDetail & { agreement: NonNullable<LoanDetail['agreement']> };
+  };
+  const scan = Buffer.concat([
+    Buffer.from('%PDF-1.4\n'),
+    Buffer.alloc(200, 0x20),
+    Buffer.from('\n%%EOF\n'),
+  ]);
+
+  beforeAll(async () => {
+    loan = await assigned(student, {});
+  });
+
+  it('nur die Geräteausgabe darf hochladen, und nur echte Dateien', async () => {
+    expect(loan.body.agreement.canUploadScan).toBe(true);
+    const own = await student.get(`/api/school/loans/${loan.id}`);
+    expect(own.body.agreement.canUploadScan).toBe(false);
+    const byStudent = await student.upload(
+      `/api/school/loans/${loan.id}/agreement/scan`,
+      'file',
+      scan,
+      'vertrag.pdf',
+    );
+    expect(byStudent.status).toBe(403);
+    const fake = await issuer.upload(
+      `/api/school/loans/${loan.id}/agreement/scan`,
+      'file',
+      Buffer.from('<html>kein Vertrag</html>'),
+      'vertrag.pdf',
+    );
+    expect(fake.body.fields).toEqual({ file: 'agreements.validation.scan' });
+  });
+
+  it('der Scan ersetzt die Unterschriften', async () => {
+    const res = await issuer.upload(
+      `/api/school/loans/${loan.id}/agreement/scan`,
+      'file',
+      scan,
+      'vertrag.pdf',
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ready_for_pickup');
+    expect(res.body.agreement).toMatchObject({
+      status: 'completed',
+      paper: { checkedBy: 'Gina Ausgabe' },
+      signers: [{ role: 'borrower', method: 'paper_scan' }],
+    });
+    const file = await student.getFile(
+      `/api/school/loans/${loan.id}/agreement`,
+    );
+    expect(file.headers['content-type']).toBe('application/pdf');
+    expect((file.body as Buffer).equals(scan)).toBe(true);
   });
 });
 
