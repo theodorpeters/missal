@@ -758,6 +758,26 @@ export const en: Translations = {
       read: 'I have read the agreement and agree to it.',
       submit: 'Sign',
       done: 'Signature saved. Status: {{status}}',
+      viaLink: 'via link',
+      link: {
+        title: 'Link for parents without an account',
+        help: 'With this link, a parent signs the agreement on their own phone without an account. It is valid for {{days}} days and only once.',
+        name: 'Name of the parent',
+        email: 'Email (optional, then we send the link)',
+        create: 'Create link',
+        created: 'Link created. Only pass it on to {{name}}.',
+        mailed: 'Link created and sent to {{email}}.',
+        url: 'Link for signing',
+        copy: 'Copy link',
+        copied: 'Copied.',
+        list: 'Created links',
+        open: 'For {{name}}, valid until {{date}}',
+        used: 'For {{name}}, used on {{date}}',
+        revoked: 'For {{name}}, revoked',
+        expired: 'For {{name}}, expired',
+        revoke: 'Revoke',
+        revokeLabel: 'Revoke link for {{name}}',
+      },
     },
     title: 'Loans',
     request: 'Request a loan',
@@ -1008,13 +1028,33 @@ export const en: Translations = {
       unknownPlaceholder:
         'The template contains an unknown placeholder. Only the placeholders from the list are allowed.',
       image: 'The signature could not be read. Please try again.',
+      confirm:
+        'Please confirm that you are a parent or guardian and have read the agreement.',
     },
+  },
+  signLink: {
+    title: 'Sign the loan agreement',
+    intro:
+      '{{school}} asks you to sign the loan agreement for {{name}}. You do not need an account.',
+    validUntil: 'The link is valid until {{date}} and only once.',
+    yourName: 'Your name',
+    confirm:
+      'I am a parent or guardian of {{name}}, have read the agreement and agree to it.',
+    signature: 'Your signature',
+    submit: 'Sign',
+    done: 'Thank you! Your signature has been saved. You can close this page now.',
+    invalid:
+      'This link is no longer valid: it has expired, was already used or was revoked. Please ask the school for a new one.',
   },
   mail: {
     footer: 'This email was sent automatically by Missal.',
     magicLink: {
       subject: 'Your sign-in link for Missal',
       body: 'Hello,\n\nuse this link to sign in to Missal. It is valid for 10 minutes and works once:\n\n{{url}}\n\nYou did not request a link? Then you can ignore this email.',
+    },
+    signLink: {
+      subject: 'Loan agreement to sign',
+      body: 'Hello,\n\n{{school}} asks you to sign the loan agreement for {{name}}. You do not need an account. The link is valid until {{expires}} and only once:\n\n{{url}}\n\nYou are not a parent or guardian of {{name}}? Then please ignore this email.',
     },
     invitation: {
       subject: 'Invitation to Missal',

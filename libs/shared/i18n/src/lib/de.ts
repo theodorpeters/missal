@@ -765,6 +765,26 @@ export const de = {
       read: 'Ich habe den Vertrag gelesen und bin einverstanden.',
       submit: 'Unterschreiben',
       done: 'Unterschrift gespeichert. Status: {{status}}',
+      viaLink: 'per Link',
+      link: {
+        title: 'Link für Eltern ohne Konto',
+        help: 'Mit diesem Link unterschreibt ein Elternteil den Vertrag am eigenen Handy, ohne Konto. Er gilt {{days}} Tage und nur einmal.',
+        name: 'Name des Elternteils',
+        email: 'E-Mail (freiwillig, dann schicken wir den Link)',
+        create: 'Link erstellen',
+        created: 'Link erstellt. Gib ihn nur an {{name}} weiter.',
+        mailed: 'Link erstellt und an {{email}} geschickt.',
+        url: 'Link zum Unterschreiben',
+        copy: 'Link kopieren',
+        copied: 'Kopiert.',
+        list: 'Erstellte Links',
+        open: 'Für {{name}}, gültig bis {{date}}',
+        used: 'Für {{name}}, benutzt am {{date}}',
+        revoked: 'Für {{name}}, zurückgezogen',
+        expired: 'Für {{name}}, abgelaufen',
+        revoke: 'Zurückziehen',
+        revokeLabel: 'Link für {{name}} zurückziehen',
+      },
     },
     title: 'Ausleihen',
     request: 'Ausleihe beantragen',
@@ -1020,13 +1040,33 @@ export const de = {
         'Die Vorlage enthält einen unbekannten Platzhalter. Erlaubt sind nur die Platzhalter aus der Liste.',
       image:
         'Die Unterschrift konnte nicht gelesen werden. Bitte versuch es noch einmal.',
+      confirm:
+        'Bitte bestätige, dass du erziehungsberechtigt bist und den Vertrag gelesen hast.',
     },
+  },
+  signLink: {
+    title: 'Leihvertrag unterschreiben',
+    intro:
+      'Die Schule {{school}} bittet dich, den Leihvertrag für {{name}} zu unterschreiben. Du brauchst dafür kein Konto.',
+    validUntil: 'Der Link gilt bis {{date}} und nur einmal.',
+    yourName: 'Dein Name',
+    confirm:
+      'Ich bin erziehungsberechtigt für {{name}}, habe den Vertrag gelesen und bin einverstanden.',
+    signature: 'Deine Unterschrift',
+    submit: 'Unterschreiben',
+    done: 'Danke! Deine Unterschrift ist gespeichert. Du kannst diese Seite jetzt schließen.',
+    invalid:
+      'Dieser Link gilt nicht mehr: Er ist abgelaufen, wurde schon benutzt oder zurückgezogen. Bitte frag bei der Schule nach einem neuen.',
   },
   mail: {
     footer: 'Diese E-Mail wurde automatisch von Missal verschickt.',
     magicLink: {
       subject: 'Dein Anmeldelink für Missal',
       body: 'Hallo,\n\nmit diesem Link meldest du dich bei Missal an. Er gilt 10 Minuten und nur einmal:\n\n{{url}}\n\nDu hast keinen Link angefordert? Dann kannst du diese E-Mail ignorieren.',
+    },
+    signLink: {
+      subject: 'Leihvertrag zum Unterschreiben',
+      body: 'Hallo,\n\ndie Schule {{school}} bittet dich, den Leihvertrag für {{name}} zu unterschreiben. Du brauchst dafür kein Konto. Der Link gilt bis {{expires}} und nur einmal:\n\n{{url}}\n\nDu bist nicht erziehungsberechtigt für {{name}}? Dann ignoriere diese E-Mail bitte.',
     },
     invitation: {
       subject: 'Einladung zu Missal',
