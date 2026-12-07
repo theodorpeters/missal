@@ -30,6 +30,13 @@ export const envSchema = databaseEnvSchema.extend({
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).default(5),
   LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).default(15),
   INVITATION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  /** s3: Garage oder anderer S3-Dienst (ADR 0005), memory: für Tests */
+  STORAGE_DRIVER: z.enum(['s3', 'memory']).default('s3'),
+  S3_ENDPOINT: z.url().default('http://localhost:3900'),
+  S3_REGION: z.string().default('garage'),
+  S3_BUCKET: z.string().default('missal'),
+  S3_ACCESS_KEY_ID: z.string().default(''),
+  S3_SECRET_ACCESS_KEY: z.string().default(''),
   /** Hintergrundaufgaben (Erinnerungen, E-Mail-Versand). In Tests aus. */
   JOBS_ENABLED: bool.default(true),
   /** Ab dieser Stunde (Europe/Berlin) läuft der tägliche Erinnerungslauf. */

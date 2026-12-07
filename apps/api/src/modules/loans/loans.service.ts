@@ -35,6 +35,7 @@ import {
   type LoanPerson,
   type LoanStatusGroup,
   type Permission,
+  type SignAgreementInput,
 } from '@missal/domain';
 import {
   and,
@@ -50,6 +51,7 @@ import { AuditService } from '../../core/audit/audit.service';
 import type { SchoolContext } from '../../core/context/request-context';
 import { TenantDb } from '../../core/database/tenant-db.service';
 import { ApiException } from '../../core/errors/api-exception';
+import { AgreementsService } from './agreements.service';
 
 type LoanRow = typeof loans.$inferSelect;
 type Checklist = {
@@ -92,6 +94,7 @@ export class LoansService {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly audit: AuditService,
+    private readonly agreements: AgreementsService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -371,6 +374,7 @@ export class LoansService {
         notes: p.notes,
       })),
       actions,
+      agreement: await this.agreements.info(tx, ctx, loan),
       history: log.map((l) => ({
         id: l.id,
         at: l.at.toISOString(),
@@ -442,6 +446,56 @@ export class LoansService {
   // Statuswechsel
 
   /**
+   * Vertrag unterschreiben. Sind danach alle Unterschriften da, wird die Ausleihe
+   * abholbereit (Übergang „signatures_complete“ als System).
+   */
+  sign(
+    ctx: SchoolContext,
+    id: string,
+    input: SignAgreementInput,
+    requestId?: string,
+  ): Promise<LoanDetail> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [loan] = await tx
+        .select()
+        .from(loans)
+        .where(eq(loans.id, id))
+        .for('update');
+      if (!loan || !(await this.mayAct(tx, ctx, 'loan.view', loan)))
+        throw new ApiException('NOT_FOUND');
+      if (loan.status !== 'awaiting_signature')
+        throw new ApiException('CONFLICT');
+      const complete = await this.agreements.sign(
+        tx,
+        ctx,
+        loan,
+        input,
+        requestId,
+      );
+      if (complete) {
+        const next = transition(
+          loanMachine,
+          loan.status,
+          'signatures_complete',
+          SYSTEM,
+        );
+        await tx
+          .update(loans)
+          .set({ status: next, version: loan.version + 1 })
+          .where(eq(loans.id, id));
+        await this.audit.recordSystem(tx, ctx.school.id, {
+          action: 'loan.signatures_complete',
+          entityType: 'loan',
+          entityId: id,
+          before: { status: loan.status },
+          after: { status: next },
+        });
+      }
+      return this.loadDetail(tx, ctx, id);
+    });
+  }
+
+  /**
    * Gemeinsamer Ablauf jeder Aktion: Ausleihe sperren, Version prüfen, Recht und
    * Umfang prüfen, Übergang über den Automaten, Felder setzen, Audit, Details.
    */
@@ -449,7 +503,8 @@ export class LoansService {
     ctx: SchoolContext,
     id: string,
     version: number,
-    event: LoanEvent,
+    eventOf:
+      LoanEvent | ((tx: Transaction, loan: LoanRow) => Promise<LoanEvent>),
     apply: (tx: Transaction, loan: LoanRow) => Promise<Partial<LoanRow> | void>,
     requestId?: string,
   ): Promise<LoanDetail> {
@@ -462,6 +517,8 @@ export class LoansService {
       if (!loan || !(await this.mayAct(tx, ctx, 'loan.view', loan)))
         throw new ApiException('NOT_FOUND');
       if (loan.version !== version) throw new ApiException('STALE');
+      const event =
+        typeof eventOf === 'function' ? await eventOf(tx, loan) : eventOf;
 
       const t = loanMachine.transitions.find(
         (x) => x.event === event && x.from.includes(loan.status),
@@ -584,7 +641,10 @@ export class LoansService {
     );
   }
 
-  /** Geräte reservieren; ohne Vertrag geht es direkt auf „abholbereit“. */
+  /**
+   * Geräte reservieren. Braucht die Ausleihe einen Vertrag (veröffentlichte Vorlage),
+   * wartet sie danach auf Unterschriften, sonst ist sie gleich abholbereit.
+   */
   assign(
     ctx: SchoolContext,
     id: string,
@@ -596,7 +656,10 @@ export class LoansService {
       ctx,
       id,
       version,
-      'assign_device_without_agreement',
+      async (tx, loan) =>
+        (await this.agreements.templateFor(tx, loan))
+          ? 'assign_device'
+          : 'assign_device_without_agreement',
       async (tx, loan) => {
         const rows = await tx
           .select()
@@ -617,6 +680,8 @@ export class LoansService {
           })),
         );
         await this.moveDevices(tx, deviceIds, 'reserve');
+        const template = await this.agreements.templateFor(tx, loan);
+        if (template) await this.agreements.createForLoan(tx, loan, template);
       },
       requestId,
     );
@@ -714,6 +779,7 @@ export class LoansService {
       'cancel',
       async (tx, loan) => {
         const deviceIds = await this.openDeviceIds(tx, loan.id);
+        await this.agreements.voidOpen(tx, loan.id);
         await this.moveDevices(tx, deviceIds, 'release');
         await tx
           .update(loanItems)

@@ -455,6 +455,9 @@ export const de = {
       loan_return: 'Zurückgenommen',
       loan_close: 'Abgeschlossen',
       loan_cancel: 'Storniert',
+      loan_assign_device: 'Gerät zugewiesen, wartet auf Unterschrift',
+      agreement_sign: 'Unterschrift',
+      loan_signatures_complete: 'Alle Unterschriften da',
       loan_mark_overdue: 'Überfällig geworden',
     },
     validation: {
@@ -537,6 +540,17 @@ export const de = {
     code: 'Bitte gib die 6 Ziffern ein.',
     date: 'Bitte ein gültiges Datum eingeben (TT.MM.JJJJ).',
     warrantyBeforePurchase: 'Die Garantie kann nicht vor dem Kauf enden.',
+  },
+  agreements: {
+    deviceLine:
+      '- {{inventoryNumber}}: {{device}}, Seriennummer {{serialNumber}}',
+    openEnd: 'bis auf Weiteres',
+    validation: {
+      unknownPlaceholder:
+        'Die Vorlage enthält einen unbekannten Platzhalter. Erlaubt sind nur die Platzhalter aus der Liste.',
+      image:
+        'Die Unterschrift konnte nicht gelesen werden. Bitte versuch es noch einmal.',
+    },
   },
   mail: {
     footer: 'Diese E-Mail wurde automatisch von Missal verschickt.',

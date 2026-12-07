@@ -23,6 +23,8 @@ import {
   type LoanDetail,
   type LoanListQuery,
   type LoanListResponse,
+  signAgreementSchema,
+  type SignAgreementInput,
 } from '@missal/domain';
 import type { z } from 'zod';
 import { Ctx, RequirePermission } from '../../core/context/decorators';
@@ -160,6 +162,22 @@ export class LoansController {
     @Req() req: Req,
   ): Promise<LoanDetail> {
     return this.loans.cancel(ctx, id, body.version, body.reason, req.id);
+  }
+
+  /**
+   * Nur `loan.view` als Tor: Wer unterschreiben darf (selbst, als Elternteil oder
+   * vor Ort an der Ausgabe), prüft der Service genauer.
+   */
+  @Post(':id/sign')
+  @HttpCode(200)
+  @RequirePermission('loan.view')
+  sign(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(signAgreementSchema)) body: SignAgreementInput,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.sign(ctx, id, body, req.id);
   }
 
   @Post(':id/extend')

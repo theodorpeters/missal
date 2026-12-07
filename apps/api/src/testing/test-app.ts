@@ -30,6 +30,7 @@ export async function createTestApp(): Promise<TestApp> {
     MAIL_TRANSPORT: 'memory',
     RATE_LIMIT_ENABLED: 'false',
     JOBS_ENABLED: 'false',
+    STORAGE_DRIVER: 'memory',
     LOGIN_MAX_ATTEMPTS: '3',
     LOGIN_LOCK_MINUTES: '15',
   });

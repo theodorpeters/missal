@@ -299,4 +299,50 @@ export interface LoanDetail extends LoanListItem {
   handovers: LoanHandover[];
   actions: LoanAction[];
   history: { id: string; at: string; action: string; actor: string | null }[];
+  agreement: LoanAgreementInfo | null;
+}
+
+export interface LoanAgreementSigner {
+  role: 'borrower' | 'guardian';
+  /** Wer unterschrieben hat; null, solange es fehlt. */
+  name: string | null;
+  signedAt: string | null;
+  method: 'drawn' | 'paper_scan' | null;
+}
+
+export interface LoanAgreementInfo {
+  id: string;
+  status: 'pending_signatures' | 'completed' | 'voided';
+  title: string;
+  /** Ausgefüllter Vertragstext (Markdown), genau so wird unterschrieben. */
+  text: string;
+  contentSha256: string;
+  signers: LoanAgreementSigner[];
+  /** Die angemeldete Person kann jetzt selbst unterschreiben. */
+  canSign: boolean;
+  /** Vor Ort unterschreiben lassen (Geräteausgabe): wer kommt dafür infrage? */
+  inPerson: {
+    membershipId: string;
+    name: string;
+    role: 'borrower' | 'guardian';
+  }[];
+}
+
+export interface AgreementTemplateInfo {
+  id: string;
+  version: number;
+  title: string;
+  bodyMarkdown: string;
+  publishedAt: string | null;
+}
+
+export interface AgreementTemplateOverview {
+  current: AgreementTemplateInfo | null;
+  versions: {
+    id: string;
+    version: number;
+    title: string;
+    publishedAt: string | null;
+    retiredAt: string | null;
+  }[];
 }

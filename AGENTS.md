@@ -6,7 +6,7 @@ Lies diese Datei vollständig, bevor du Code schreibst. Danach [ARCHITECTURE.md]
 
 Missal verwaltet Leihgeräte an Schulen: Inventar, Ausleihe mit Vertrag (bei Minderjährigen mit Unterschrift der Eltern), Termine an der Geräteausgabe und Problemmeldungen (Tickets). Pilot ist die Ziehenschule in Frankfurt am Main. Entwickelt wird es von vier Stipendiaten des Digitechnikums (Sebastian, Davyd, Rasmus, Theo). Mehrere Schulen nutzen dieselbe Installation.
 
-**Stand:** Phase 0 ist fertig (Fundament: Anmeldung, Einladungen, Konten ohne E-Mail, 2FA, Rollen, Startseiten). Aus Phase 1 sind das Inventar (`apps/api/src/modules/inventory`, `apps/web/src/app/features/devices`, `libs/shared/domain/src/lib/inventory.ts`) die Ausleihe ohne Vertrag (`apps/api/src/modules/loans`, `apps/web/src/app/features/loans`, `libs/shared/domain/src/lib/loans.ts`) und die Erinnerungen bei Verzug (`loan-reminders.service.ts`, `core/notifications`) fertig. Plan und Stand der weiteren Schritte: [docs/phase-1.md](docs/phase-1.md). Schema, Berechtigungen und Zustandsautomaten dafür existieren schon.
+**Stand:** Phase 0 ist fertig (Fundament: Anmeldung, Einladungen, Konten ohne E-Mail, 2FA, Rollen, Startseiten). Aus Phase 1 sind das Inventar (`apps/api/src/modules/inventory`, `apps/web/src/app/features/devices`, `libs/shared/domain/src/lib/inventory.ts`), die Ausleihe ohne Vertrag (`apps/api/src/modules/loans`, `apps/web/src/app/features/loans`, `libs/shared/domain/src/lib/loans.ts`) und die Erinnerungen bei Verzug (`loan-reminders.service.ts`, `core/notifications`) fertig. Plan und Stand der weiteren Schritte: [docs/phase-1.md](docs/phase-1.md). Schema, Berechtigungen und Zustandsautomaten dafür existieren schon.
 
 ## Rollen
 
@@ -69,7 +69,7 @@ Führe Aufgaben über Nx aus (`pnpm nx run <projekt>:<target>`), nicht direkt ü
 
 Noch nicht entschieden, also nicht „einfach festlegen“, sondern nachfragen:
 
-- Gilt eine am Bildschirm gezeichnete Unterschrift, oder braucht die Ziehenschule Papier? Brauchen Eltern ein Konto oder reicht ein Link?
+- Brauchen Eltern ein Konto, oder reicht ein Link zum Unterschreiben? (Entschieden: Eine am Bildschirm gezeichnete Unterschrift reicht der Ziehenschule.)
 - Wer genehmigt Ausleihen (Schul-Admin, Geräteausgabe, Klassenleitung)? Derzeit Einstellung pro Schule, Standard: Schul-Admin.
 - Löschfristen für Ausleihen, Tickets, Audit-Log und inaktive Konten (Datenschutzbeauftragte/r).
 - „Eigene Klassen“ der Lehrkraft: nur Klassenleitung oder alle Unterrichtenden? Das Schema kann beides (`class_staff.kind`).
