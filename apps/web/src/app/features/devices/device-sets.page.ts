@@ -86,7 +86,7 @@ import { errorKey, zodValidator } from '../../shared/zod-validator';
 
         <mat-card
           appearance="outlined"
-          *missalCan="'device.manage'; scope: 'school'"
+          *missalCan="'device_set.manage'; scope: 'school'"
         >
           <mat-card-header>
             <mat-card-title

@@ -14,7 +14,7 @@ const A = 'ziehenschule-demo.test';
 const B = 'beispielschule-demo.test';
 
 let t: TestApp;
-/** Sieht alle Sätze, darf sie aber nicht ändern (`device.manage` hat nur der Schul-Admin). */
+/** Geräteausgabe: verwaltet Sätze (`device_set.manage`), aber keine Geräte. */
 let issuer: Client;
 let admin: Client;
 
@@ -53,18 +53,40 @@ describe('Gerätesätze', () => {
     );
   });
 
-  it('die Geräteausgabe darf Sätze nicht ändern', async () => {
+  it('die Geräteausgabe legt Sätze an, ändert und löst sie auf', async () => {
     const res = await issuer.post('/api/school/device-sets', {
+      name: 'Koffer der Ausgabe',
+      kind: 'case',
+    });
+    expect(res.status).toBe(201);
+    const id = res.body.id as string;
+    const [d] = await devicesWithoutSet(1);
+    const added = await issuer.post(`/api/school/device-sets/${id}/devices`, {
+      deviceIds: [d?.id],
+    });
+    expect(added.status).toBe(200);
+    expect(
+      (
+        await issuer.put(`/api/school/device-sets/${id}`, {
+          name: 'Koffer der Ausgabe 2',
+          kind: 'case',
+        })
+      ).status,
+    ).toBe(204);
+    expect((await issuer.delete(`/api/school/device-sets/${id}`)).status).toBe(
+      204,
+    );
+  });
+
+  it('Lehrkräfte sehen Sätze, ändern dürfen sie sie nicht', async () => {
+    const teacher = new Client(t.app);
+    await teacher.signInToSchool(`lehrkraft@${A}`);
+    expect((await teacher.get('/api/school/device-sets')).status).toBe(200);
+    const res = await teacher.post('/api/school/device-sets', {
       name: 'Nicht erlaubt',
       kind: 'case',
     });
     expect(res.status).toBe(403);
-  });
-
-  it('Lehrkräfte sehen keine Sätze der ganzen Schule', async () => {
-    const teacher = new Client(t.app);
-    await teacher.signInToSchool(`lehrkraft@${A}`);
-    expect((await teacher.get('/api/school/device-sets')).status).toBe(403);
   });
 
   it('legt einen Satz an, Namen gibt es nur einmal', async () => {

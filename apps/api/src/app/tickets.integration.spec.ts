@@ -125,15 +125,16 @@ describe('Problem melden', () => {
     );
   });
 
-  it('sichtbar nur für Meldende und Personal', async () => {
+  it('sichtbar für Meldende und Personal, nicht für andere Schulen', async () => {
     const list = (await issuer.get('/api/school/tickets'))
       .body as TicketListResponse;
     expect(list.items.map((i) => i.id)).toContain(ticket.id);
     expect(list.groupCounts.open).toBeGreaterThanOrEqual(2);
     const teacher = new Client(t.app);
     await teacher.signInToSchool(`lehrkraft@${A}`);
+    // Lehrkräfte sehen standardmäßig die ganze Schule.
     expect((await teacher.get(`/api/school/tickets/${ticket.id}`)).status).toBe(
-      404,
+      200,
     );
     const other = new Client(t.app);
     await other.signInToSchool(`ausgabe@${B}`);

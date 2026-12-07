@@ -85,6 +85,7 @@ export class ContextService {
     if (found.membership) {
       const settings: PermissionSettings = {
         approverRoles: found.school.settings.loans?.approverRoles,
+        teacherScope: found.school.settings.people?.teacherScope,
       };
       return {
         ...userCtx,

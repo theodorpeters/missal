@@ -335,7 +335,7 @@ export class DeviceSetPage {
   protected readonly message = signal<string | null>(null);
   protected readonly confirmRemove = signal(false);
   protected readonly canManage = computed(() =>
-    this.session.can('device.manage', 'school'),
+    this.session.can('device_set.manage', 'school'),
   );
 
   protected readonly search = new FormControl('', { nonNullable: true });

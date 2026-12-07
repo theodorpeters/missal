@@ -145,7 +145,6 @@ export const en: Translations = {
       inviteStaff: 'Invite teachers and the device desk.',
       createStudentAccounts:
         'Create accounts for younger students without email.',
-      phaseOne: 'Loans, appointments and problem reports are coming next.',
       noDevicesYet:
         'You have not borrowed any devices yet. Once you do, you will see them here.',
       guardianInfo:
@@ -706,6 +705,13 @@ export const en: Translations = {
       approvers: 'Who may approve loans?',
       shortTermRequiresAgreement: 'Short loans need an agreement too',
     },
+    people: {
+      title: 'Teachers',
+      teacherScope: 'What can teachers see?',
+      teacherScopeSchool:
+        'People, devices, loans and reports of the whole school',
+      teacherScopeClass: 'Only their own classes',
+    },
     reminders: {
       title: 'Reminders',
       daysBeforeDue: 'Remind this many days before the due date (e.g. “3, 1”)',
@@ -889,10 +895,6 @@ export const en: Translations = {
     twoFactorOff: 'Two-factor sign-in is off.',
     setupTwoFactor: 'Set up two-factor sign-in',
     changePassword: 'Change password',
-  },
-  empty: {
-    phaseOneTitle: 'Not here yet',
-    phaseOneText: 'This area comes in phase 1. The foundation is in place.',
   },
   found: {
     title: 'Found a device?',

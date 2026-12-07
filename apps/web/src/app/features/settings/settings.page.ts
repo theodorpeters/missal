@@ -11,12 +11,14 @@ import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   DEFAULT_REMINDER_SETTINGS,
   type SchoolSettings,
   type SchoolSettingsResponse,
+  type TeacherScope,
 } from '@missal/domain';
 import { firstValueFrom } from 'rxjs';
 import { toUiError } from '../../core/api-error';
@@ -36,7 +38,7 @@ function parseDays(value: string): number[] | null {
     : null;
 }
 
-/** Einstellungen der Schule: Ausleihe, Erinnerungen, Termine, Datenschutz. */
+/** Einstellungen der Schule: Ausleihe, Lehrkräfte, Erinnerungen, Termine, Datenschutz. */
 @Component({
   selector: 'missal-settings-page',
   imports: [
@@ -47,6 +49,7 @@ function parseDays(value: string): number[] | null {
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
+    MatRadioModule,
     MatSlideToggleModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,6 +84,33 @@ function parseDays(value: string): number[] | null {
             <mat-slide-toggle formControlName="shortTermRequiresAgreement">{{
               t('schoolSettings.loans.shortTermRequiresAgreement')
             }}</mat-slide-toggle>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card appearance="outlined">
+          <mat-card-header>
+            <mat-card-title
+              ><h2>{{ t('schoolSettings.people.title') }}</h2></mat-card-title
+            >
+          </mat-card-header>
+          <mat-card-content class="fields">
+            <fieldset>
+              <legend id="teacher-scope">
+                {{ t('schoolSettings.people.teacherScope') }}
+              </legend>
+              <mat-radio-group
+                formControlName="teacherScope"
+                aria-labelledby="teacher-scope"
+                class="radios"
+              >
+                <mat-radio-button value="school">{{
+                  t('schoolSettings.people.teacherScopeSchool')
+                }}</mat-radio-button>
+                <mat-radio-button value="class">{{
+                  t('schoolSettings.people.teacherScopeClass')
+                }}</mat-radio-button>
+              </mat-radio-group>
+            </fieldset>
           </mat-card-content>
         </mat-card>
 
@@ -228,6 +258,9 @@ function parseDays(value: string): number[] | null {
     legend {
       margin-bottom: 4px;
     }
+    .radios {
+      display: grid;
+    }
     .message {
       color: var(--mat-sys-primary);
     }
@@ -251,6 +284,7 @@ export class SettingsPage {
 
   protected readonly form = this.fb.nonNullable.group({
     shortTermRequiresAgreement: false,
+    teacherScope: 'school' as TeacherScope,
     daysBeforeDue: [
       DEFAULT_REMINDER_SETTINGS.daysBeforeDue.join(', '),
       (c: { value: string }) => (parseDays(c.value) ? null : { days: true }),
@@ -280,6 +314,7 @@ export class SettingsPage {
       this.form.reset({
         shortTermRequiresAgreement:
           s.loans?.shortTermRequiresAgreement ?? false,
+        teacherScope: s.people?.teacherScope ?? 'school',
         daysBeforeDue: (
           s.reminders?.daysBeforeDue ?? DEFAULT_REMINDER_SETTINGS.daysBeforeDue
         ).join(', '),
@@ -329,6 +364,7 @@ export class SettingsPage {
           : ['school_admin'],
         shortTermRequiresAgreement: v.shortTermRequiresAgreement,
       },
+      people: { ...this.current.people, teacherScope: v.teacherScope },
       reminders: {
         daysBeforeDue: days,
         overdueRepeatDays: Number(v.overdueRepeatDays),

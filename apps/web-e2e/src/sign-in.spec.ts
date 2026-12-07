@@ -74,13 +74,18 @@ test.describe('Anmeldung', () => {
     await expectDashboard(page, 'Sam', 'Beispielschule (Demo)');
   });
 
-  test('Lehrkräfte sehen das Inventar nicht im Menü', async ({ page }) => {
+  test('Lehrkräfte sehen die Geräte, ändern aber nichts', async ({ page }) => {
     await signInWithEmail(page, demoEmail('lehrkraft'), DEMO_PASSWORD);
     await expectDashboard(page, 'Lena');
     const nav = page.getByRole('navigation', { name: 'Menü' });
-    // Das Inventar ist für die Schulverwaltung; Lehrkräfte sehen Geräte über Ausleihen.
-    await expect(nav.getByRole('link', { name: 'Geräte' })).toHaveCount(0);
     await expect(nav.getByRole('link', { name: 'Termine' })).toHaveCount(1);
+    await nav.getByRole('link', { name: 'Geräte' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Geräte' }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Neues Gerät' })).toHaveCount(
+      0,
+    );
   });
 
   test('Passwort lässt sich unter „Mein Konto“ ändern', async ({ page }) => {

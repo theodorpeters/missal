@@ -149,7 +149,6 @@ export const de = {
       inviteStaff: 'Lade Lehrkräfte und die Geräteausgabe ein.',
       createStudentAccounts:
         'Lege Konten für jüngere Schülerinnen und Schüler ohne E-Mail an.',
-      phaseOne: 'Ausleihe, Termine und Problemmeldungen folgen als Nächstes.',
       noDevicesYet:
         'Du hast noch keine Geräte ausgeliehen. Sobald es losgeht, siehst du sie hier.',
       guardianInfo:
@@ -712,6 +711,13 @@ export const de = {
       approvers: 'Wer darf Ausleihen genehmigen?',
       shortTermRequiresAgreement: 'Auch kurze Ausleihen brauchen einen Vertrag',
     },
+    people: {
+      title: 'Lehrkräfte',
+      teacherScope: 'Was sehen Lehrkräfte?',
+      teacherScopeSchool:
+        'Personen, Geräte, Ausleihen und Meldungen der ganzen Schule',
+      teacherScopeClass: 'Nur ihre eigenen Klassen',
+    },
     reminders: {
       title: 'Erinnerungen',
       daysBeforeDue: 'Erinnern so viele Tage vor der Rückgabe (z. B. „3, 1“)',
@@ -896,10 +902,6 @@ export const de = {
     twoFactorOff: 'Zwei-Faktor-Anmeldung ist aus.',
     setupTwoFactor: 'Zwei-Faktor-Anmeldung einrichten',
     changePassword: 'Passwort ändern',
-  },
-  empty: {
-    phaseOneTitle: 'Noch nicht da',
-    phaseOneText: 'Dieser Bereich kommt in Phase 1. Das Fundament steht schon.',
   },
   found: {
     title: 'Gerät gefunden?',

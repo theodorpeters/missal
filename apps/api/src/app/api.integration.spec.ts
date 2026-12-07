@@ -134,18 +134,16 @@ describe('Schulkontext und Berechtigungen', () => {
     expect(res.body.code).toBe('NOT_A_MEMBER');
   });
 
-  it('zeigt Lehrkräften nur Personen ihrer Klassen', async () => {
+  it('zeigt Lehrkräften Personen der ganzen Schule (Standard)', async () => {
     const c = client();
     await c.signInToSchool(`lehrkraft@${A}`);
     const res = await c.get('/api/school/members');
     expect(res.status).toBe(200);
-    const students = res.body.filter((m: { roles: string[] }) =>
-      m.roles.includes('student'),
+    const classes = new Set(
+      res.body.flatMap((m: { classes: string[] }) => m.classes),
     );
-    expect(students.length).toBeGreaterThan(0);
-    expect(
-      students.every((m: { classes: string[] }) => m.classes.includes('7b')),
-    ).toBe(true);
+    expect(classes).toContain('7b');
+    expect(classes).toContain('10a');
   });
 
   it('verbietet Schülern die Personenliste der Schule', async () => {
