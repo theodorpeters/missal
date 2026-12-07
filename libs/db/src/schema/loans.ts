@@ -220,7 +220,10 @@ export const signatures = pgTable(
     id: pk(),
     schoolId: schoolId(),
     agreementId: uuid().notNull(),
-    signerMembershipId: uuid().notNull(),
+    /** Leer, wenn ein Elternteil ohne Konto über einen Link unterschrieben hat. */
+    signerMembershipId: uuid(),
+    /** Name, den die Person beim Unterschreiben über einen Link eingetragen hat. */
+    signerName: text(),
     signerRole: signerRole().notNull(),
     method: signatureMethod().notNull(),
     /** Bild der gezeichneten Unterschrift bzw. Scan (Objektspeicher). */
@@ -235,6 +238,10 @@ export const signatures = pgTable(
       t.signerRole,
       t.signerMembershipId,
     ),
+    check(
+      'signatures_signer_known',
+      sql`signer_membership_id is not null or signer_name is not null`,
+    ),
     tenantFk(
       'signatures_agreement_fk',
       t.agreementId,
@@ -246,6 +253,58 @@ export const signatures = pgTable(
       t.signerMembershipId,
       t.schoolId,
       memberships,
+    ),
+    tenantKey(t),
+    tenantPolicy(),
+  ],
+);
+
+/**
+ * Link zum Unterschreiben für Eltern ohne Konto. Gespeichert wird nur der Hash
+ * des Tokens; der Link gilt einmal und läuft ab.
+ */
+export const signingLinks = pgTable(
+  'signing_links',
+  {
+    id: pk(),
+    schoolId: schoolId(),
+    loanId: uuid().notNull(),
+    agreementId: uuid().notNull(),
+    signerRole: signerRole().notNull(),
+    /** Für wen der Link ist (zur Anzeige in der Ausleihe). */
+    recipientName: text().notNull(),
+    recipientEmail: text(),
+    tokenHash: text().notNull(),
+    createdByMembershipId: uuid(),
+    createdAt: createdAt(),
+    expiresAt: at().notNull(),
+    usedAt: at(),
+    revokedAt: at(),
+    signatureId: uuid(),
+  },
+  (t) => [
+    uniqueIndex('signing_links_token_uq').on(t.tokenHash),
+    index('signing_links_loan_idx').on(t.loanId),
+    tenantFk('signing_links_loan_fk', t.loanId, t.schoolId, loans).onDelete(
+      'cascade',
+    ),
+    tenantFk(
+      'signing_links_agreement_fk',
+      t.agreementId,
+      t.schoolId,
+      loanAgreements,
+    ).onDelete('cascade'),
+    tenantFk(
+      'signing_links_created_by_fk',
+      t.createdByMembershipId,
+      t.schoolId,
+      memberships,
+    ),
+    tenantFk(
+      'signing_links_signature_fk',
+      t.signatureId,
+      t.schoolId,
+      signatures,
     ),
     tenantPolicy(),
   ],

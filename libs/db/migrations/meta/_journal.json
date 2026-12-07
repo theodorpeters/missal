@@ -15,6 +15,13 @@
       "when": 1796422124491,
       "tag": "0001_grants_and_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796603320578,
+      "tag": "0002_signing_links",
+      "breakpoints": true
     }
   ]
 }
