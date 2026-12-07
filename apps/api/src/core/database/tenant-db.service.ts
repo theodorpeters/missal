@@ -24,6 +24,17 @@ export class TenantDb {
     );
   }
 
+  /**
+   * Für Hintergrundaufgaben ohne angemeldete Person (z. B. Erinnerungen).
+   * RLS beschränkt trotzdem auf diese eine Schule.
+   */
+  runSystem<T>(
+    schoolId: string,
+    fn: (tx: Transaction) => Promise<T>,
+  ): Promise<T> {
+    return withTenant(this.db, { schoolId, userId: '' }, fn);
+  }
+
   /** Für die Prüfung der Mitgliedschaft, bevor es einen vollständigen Kontext gibt. */
   runRaw<T>(
     scope: { schoolId: string; userId: string },

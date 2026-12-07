@@ -455,6 +455,7 @@ export const de = {
       loan_return: 'Zurückgenommen',
       loan_close: 'Abgeschlossen',
       loan_cancel: 'Storniert',
+      loan_mark_overdue: 'Überfällig geworden',
     },
     validation: {
       dueBeforeStart: 'Die Rückgabe kann nicht vor dem Beginn liegen.',
@@ -546,6 +547,22 @@ export const de = {
     invitation: {
       subject: 'Einladung zu Missal',
       body: 'Hallo,\n\ndie Schule {{school}} lädt dich ein, Missal zu nutzen. Mit diesem Link legst du dein Konto an (gültig bis {{expires}}):\n\n{{url}}',
+    },
+    loanDueSoon: {
+      subject: 'Erinnerung: Rückgabe deines Leihgeräts',
+      body: 'Hallo,\n\nbitte gib dein Leihgerät ({{devices}}) bis zum {{dueOn}} an der Geräteausgabe zurück. Wenn du es länger brauchst, frag dort nach einer Verlängerung.\n\n{{url}}',
+    },
+    loanOverdue: {
+      subject: 'Dein Leihgerät ist überfällig',
+      body: 'Hallo,\n\ndein Leihgerät ({{devices}}) sollte am {{dueOn}} zurückgegeben werden. Bitte bring es so bald wie möglich zur Geräteausgabe oder frag dort nach einer Verlängerung.\n\n{{url}}',
+    },
+    loanOverdueHomeroom: {
+      subject: 'Überfälliges Leihgerät in deiner Klasse',
+      body: 'Hallo,\n\n{{name}} hat ein Leihgerät ({{devices}}) seit dem {{dueOn}} nicht zurückgegeben und wurde schon erinnert. Vielleicht kannst du einmal nachfragen.\n\n{{url}}',
+    },
+    loanOverdueDigest: {
+      subject: 'Überfällige Ausleihen',
+      body: 'Hallo,\n\nheute wurde an {{count}} überfällige Ausleihen erinnert. Die Übersicht findest du hier:\n\n{{url}}',
     },
   },
 } as const;

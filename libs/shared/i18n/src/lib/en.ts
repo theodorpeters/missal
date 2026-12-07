@@ -449,6 +449,7 @@ export const en: Translations = {
       loan_return: 'Taken back',
       loan_close: 'Closed',
       loan_cancel: 'Cancelled',
+      loan_mark_overdue: 'Became overdue',
     },
     validation: {
       dueBeforeStart: 'The return date cannot be before the start.',
@@ -537,6 +538,22 @@ export const en: Translations = {
     invitation: {
       subject: 'Invitation to Missal',
       body: 'Hello,\n\n{{school}} invites you to use Missal. Use this link to create your account (valid until {{expires}}):\n\n{{url}}',
+    },
+    loanDueSoon: {
+      subject: 'Reminder: please return your loaned device',
+      body: 'Hello,\n\nplease return your loaned device ({{devices}}) to the device desk by {{dueOn}}. If you need it longer, ask there for an extension.\n\n{{url}}',
+    },
+    loanOverdue: {
+      subject: 'Your loaned device is overdue',
+      body: 'Hello,\n\nyour loaned device ({{devices}}) was due on {{dueOn}}. Please bring it to the device desk as soon as possible or ask there for an extension.\n\n{{url}}',
+    },
+    loanOverdueHomeroom: {
+      subject: 'Overdue device in your class',
+      body: 'Hello,\n\n{{name}} has not returned a loaned device ({{devices}}) that was due on {{dueOn}} and has already been reminded. Maybe you could check in with them.\n\n{{url}}',
+    },
+    loanOverdueDigest: {
+      subject: 'Overdue loans',
+      body: 'Hello,\n\ntoday {{count}} overdue loans were reminded. You can find the overview here:\n\n{{url}}',
     },
   },
 };

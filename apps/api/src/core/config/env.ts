@@ -30,6 +30,10 @@ export const envSchema = databaseEnvSchema.extend({
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).default(5),
   LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).default(15),
   INVITATION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  /** Hintergrundaufgaben (Erinnerungen, E-Mail-Versand). In Tests aus. */
+  JOBS_ENABLED: bool.default(true),
+  /** Ab dieser Stunde (Europe/Berlin) läuft der tägliche Erinnerungslauf. */
+  REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(7),
 });
 
 export type Env = z.infer<typeof envSchema>;

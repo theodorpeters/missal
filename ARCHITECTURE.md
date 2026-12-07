@@ -104,6 +104,13 @@ sequenceDiagram
 - **Versionen:** Jede Aktion schickt die zuletzt gesehene `version`. Hat jemand anderes inzwischen geändert, antwortet die API mit `STALE`.
 - **Übergabeprotokolle** halten Zustand, Checkliste (z. B. Ladegerät dabei) und Notizen bei Ausgabe und Rücknahme fest.
 
+## Erinnerungen und Benachrichtigungen
+
+- **Täglicher Lauf** (`LoanRemindersService`, gestartet von `LoanRemindersScheduler` ab `REMINDER_HOUR` Uhr): setzt aktive Ausleihen nach dem Rückgabedatum über den Automaten auf „überfällig“, erinnert die Ausleihenden (vor der Rückgabe und bei Verzug wiederholt), informiert nach einer Woche die Klassenleitung und schickt der Geräteausgabe eine Übersicht. Die Abstände stehen in den Schuleinstellungen (`reminders`), die Regeln in `decideReminders` (`libs/shared/domain`).
+- **Kein extra Dienst:** Der Lauf steckt in der API. Ein Postgres-Advisory-Lock pro Schule und das Datum des Laufs in jeder Nachricht sorgen dafür, dass Neustarts oder mehrere Instanzen nichts doppelt schicken. Verpasste Tage werden nachgeholt.
+- **Benachrichtigungen** (`NotificationsService`): erst `notifications` anlegen (in derselben Transaktion), dann E-Mails aus `notification_deliveries` verschicken, bis zu fünf Versuche. Die Nachricht enthält nur IDs, Daten und Inventarnummern; Namen und Texte entstehen erst beim Versand. Konten ohne E-Mail und abbestellte Arten werden übersprungen.
+- **Hintergrundaufgaben ohne Person** nutzen `TenantDb.runSystem(schoolId, …)` und schreiben ins Audit-Log mit `actorKind = system`. In Tests ist `JOBS_ENABLED=false`; dort ruft der Test den Lauf mit einem Datum auf.
+
 ## Tests
 
 | Ebene           | Wo                                         | Was                                                         |

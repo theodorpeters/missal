@@ -47,14 +47,27 @@ export class MailService {
     await this.send(to, language, 'mail.invitation', params);
   }
 
+  /**
+   * E-Mail aus der i18n-Vorlage `<key>.subject` / `<key>.body`.
+   * Liefert `false`, wenn an diese Adresse nichts verschickt wird.
+   */
+  async sendTemplate(
+    to: string,
+    language: string,
+    key: string,
+    params: Record<string, string>,
+  ): Promise<boolean> {
+    return this.send(to, language, key, params);
+  }
+
   private async send(
     to: string,
     language: string,
     key: string,
     params: Record<string, string>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     // An Platzhalter-Adressen (Konten ohne E-Mail) wird nie etwas verschickt.
-    if (isPlaceholderEmail(to)) return;
+    if (isPlaceholderEmail(to)) return false;
     const lang: Language = isLanguage(language) ? language : 'de';
     const mail: SentMail = {
       to,
@@ -63,7 +76,7 @@ export class MailService {
     };
     if (this.env.MAIL_TRANSPORT === 'memory') {
       this.outbox.push(mail);
-      return;
+      return true;
     }
     if (!this.transporter) {
       // log: nur Betreff und Empfänger-Domain, keine Adressen oder Links im Log.
@@ -71,7 +84,7 @@ export class MailService {
         `Mail "${mail.subject}" to *@${to.split('@')[1] ?? '?'} (MAIL_TRANSPORT=log)`,
       );
       if (this.env.NODE_ENV === 'development') this.logger.debug(mail.text);
-      return;
+      return true;
     }
     await this.transporter.sendMail({
       from: this.env.MAIL_FROM,
@@ -79,5 +92,6 @@ export class MailService {
       subject: mail.subject,
       text: mail.text,
     });
+    return true;
   }
 }
