@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   agreementTemplates,
   classEnrollments,
@@ -13,7 +13,9 @@ import {
   memberships,
   schools,
   signatures,
+  signingLinks,
   users,
+  type Database,
   type Transaction,
 } from '@missal/db';
 import {
@@ -26,8 +28,15 @@ import {
   SCAN_MAX_BYTES,
   SCAN_TYPES,
   SIGNATURE_PREFIX,
+  SIGNING_LINK_DAYS,
+  SIGNING_TOKEN_PATTERN,
   type ScanType,
   todayInBerlin,
+  type CreatedSigningLink,
+  type CreateSigningLinkInput,
+  type LinkSignInput,
+  type LinkSigningView,
+  type SigningLinkInfo,
   type AgreementTemplateInfo,
   type AgreementTemplateInput,
   type AgreementTemplateOverview,
@@ -36,11 +45,15 @@ import {
   type SignAgreementInput,
 } from '@missal/domain';
 import { translate } from '@missal/i18n';
-import { and, asc, desc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { AuditService } from '../../core/audit/audit.service';
 import type { SchoolContext } from '../../core/context/request-context';
 import { TenantDb } from '../../core/database/tenant-db.service';
 import { ApiException } from '../../core/errors/api-exception';
+import { ENV } from '../../core/config/config.module';
+import type { Env } from '../../core/config/env';
+import { APP_DB } from '../../core/database/tokens';
+import { MailService } from '../../core/mail/mail.service';
 import { StorageService } from '../../core/storage/storage.service';
 import { renderAgreementPdf, type PdfSigner } from './agreement-pdf';
 
@@ -80,6 +93,9 @@ export class AgreementsService {
     private readonly tenantDb: TenantDb,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    private readonly mail: MailService,
+    @Inject(ENV) private readonly env: Env,
+    @Inject(APP_DB) private readonly db: Database,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -327,17 +343,7 @@ export class AgreementsService {
       .from(agreementTemplates)
       .where(eq(agreementTemplates.id, agreement.templateId));
     const roles = await this.requiredRoles(tx, loan);
-    const signed = await tx
-      .select({
-        role: signatures.signerRole,
-        name: users.name,
-        signedAt: signatures.signedAt,
-        method: signatures.method,
-      })
-      .from(signatures)
-      .innerJoin(memberships, eq(memberships.id, signatures.signerMembershipId))
-      .innerJoin(users, eq(users.id, memberships.userId))
-      .where(eq(signatures.agreementId, agreement.id));
+    const signed = await this.signedRows(tx, agreement.id);
     const pending = agreement.status === 'pending_signatures';
     const paperRow = signed.find((s) => s.method === 'paper_scan');
     const missing = paperRow
@@ -346,11 +352,11 @@ export class AgreementsService {
 
     let canSign = false;
     let inPerson: LoanAgreementInfo['inPerson'] = [];
-    if (pending && loan.status === 'awaiting_signature') {
+    const desk = can(ctx.permissions, 'loan.handover', 'school');
+    const waiting = pending && loan.status === 'awaiting_signature';
+    if (waiting) {
       canSign = (await this.selfRole(tx, ctx, loan, missing)) !== null;
-      if (can(ctx.permissions, 'loan.handover', 'school')) {
-        inPerson = await this.inPersonCandidates(tx, loan, missing);
-      }
+      if (desk) inPerson = await this.inPersonCandidates(tx, loan, missing);
     }
     return {
       id: agreement.id,
@@ -366,6 +372,7 @@ export class AgreementsService {
             name: null,
             signedAt: paperRow.signedAt.toISOString(),
             method: 'paper_scan' as const,
+            viaLink: false,
           };
         }
         return {
@@ -373,6 +380,7 @@ export class AgreementsService {
           name: s?.name ?? null,
           signedAt: s?.signedAt.toISOString() ?? null,
           method: s?.method ?? null,
+          viaLink: s?.viaLink ?? false,
         };
       }),
       canSign,
@@ -384,7 +392,322 @@ export class AgreementsService {
         ? { checkedBy: paperRow.name, at: paperRow.signedAt.toISOString() }
         : null,
       inPerson,
+      canCreateLink: desk && waiting && missing.includes('guardian'),
+      links: desk ? await this.linksOf(tx, agreement.id) : [],
     };
+  }
+
+  /** Unterschriften mit Namen: aus dem Konto oder, über einen Link, wie eingetragen. */
+  private async signedRows(tx: Transaction, agreementId: string) {
+    const rows = await tx
+      .select({
+        role: signatures.signerRole,
+        accountName: users.name,
+        linkName: signatures.signerName,
+        signedAt: signatures.signedAt,
+        method: signatures.method,
+        imageKey: signatures.imageKey,
+      })
+      .from(signatures)
+      .leftJoin(memberships, eq(memberships.id, signatures.signerMembershipId))
+      .leftJoin(users, eq(users.id, memberships.userId))
+      .where(eq(signatures.agreementId, agreementId));
+    return rows.map((r) => ({
+      role: r.role,
+      name: r.accountName ?? r.linkName ?? '',
+      signedAt: r.signedAt,
+      method: r.method,
+      imageKey: r.imageKey,
+      viaLink: r.accountName === null && r.linkName !== null,
+    }));
+  }
+
+  private async linksOf(
+    tx: Transaction,
+    agreementId: string,
+  ): Promise<SigningLinkInfo[]> {
+    const rows = await tx
+      .select()
+      .from(signingLinks)
+      .where(eq(signingLinks.agreementId, agreementId))
+      .orderBy(desc(signingLinks.createdAt));
+    return rows.map(toLinkInfo);
+  }
+
+  // -------------------------------------------------------------------------
+  // Link zum Unterschreiben für Eltern ohne Konto
+
+  /**
+   * Link erstellen (Geräteausgabe). Nur solange die Unterschrift der Eltern fehlt.
+   * Gespeichert wird nur der Hash des Tokens; die Adresse gibt es nur jetzt.
+   */
+  async createLink(
+    tx: Transaction,
+    ctx: SchoolContext,
+    loan: LoanRow,
+    input: CreateSigningLinkInput,
+    requestId?: string,
+  ): Promise<CreatedSigningLink> {
+    const agreement = await this.openAgreement(tx, loan.id);
+    if (
+      !agreement ||
+      agreement.status !== 'pending_signatures' ||
+      loan.status !== 'awaiting_signature'
+    )
+      throw new ApiException('CONFLICT');
+    const roles = await this.requiredRoles(tx, loan);
+    const signed = await this.signedRows(tx, agreement.id);
+    if (
+      !roles.includes('guardian') ||
+      signed.some((s) => s.role === 'guardian' || s.method === 'paper_scan')
+    )
+      throw new ApiException('CONFLICT');
+
+    const token = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + SIGNING_LINK_DAYS * 86_400_000);
+    const [row] = await tx
+      .insert(signingLinks)
+      .values({
+        schoolId: loan.schoolId,
+        loanId: loan.id,
+        agreementId: agreement.id,
+        signerRole: 'guardian',
+        recipientName: input.name,
+        recipientEmail: input.email ?? null,
+        tokenHash: sha256(token),
+        createdByMembershipId: ctx.membershipId,
+        expiresAt,
+      })
+      .returning();
+    if (!row) throw new ApiException('INTERNAL');
+    await this.audit.record(
+      tx,
+      ctx,
+      {
+        action: 'agreement.link_create',
+        entityType: 'loan',
+        entityId: loan.id,
+        after: { linkId: row.id, byMail: Boolean(input.email) },
+      },
+      requestId,
+    );
+    const url = `${this.env.WEB_ORIGIN}/sign/${token}`;
+    let mailed = false;
+    if (input.email) {
+      const borrower = await this.borrowerName(tx, loan);
+      mailed = await this.mail.sendTemplate(
+        input.email,
+        'de',
+        'mail.signLink',
+        {
+          url,
+          school: ctx.school.name,
+          name: borrower,
+          expires: expiresAt.toLocaleDateString('de-DE', {
+            timeZone: 'Europe/Berlin',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+          }),
+        },
+      );
+    }
+    return { link: toLinkInfo(row), url, mailed };
+  }
+
+  async revokeLink(
+    tx: Transaction,
+    ctx: SchoolContext,
+    loan: LoanRow,
+    linkId: string,
+    requestId?: string,
+  ): Promise<void> {
+    const [row] = await tx
+      .update(signingLinks)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(signingLinks.id, linkId),
+          eq(signingLinks.loanId, loan.id),
+          isNull(signingLinks.usedAt),
+          isNull(signingLinks.revokedAt),
+        ),
+      )
+      .returning({ id: signingLinks.id });
+    if (!row) throw new ApiException('NOT_FOUND');
+    await this.audit.record(
+      tx,
+      ctx,
+      {
+        action: 'agreement.link_revoke',
+        entityType: 'loan',
+        entityId: loan.id,
+        after: { linkId },
+      },
+      requestId,
+    );
+  }
+
+  /** Token → Link und Schule, ohne Schulkontext. Ungültige Tokens: null. */
+  async findLink(
+    token: string,
+  ): Promise<{ id: string; schoolId: string } | null> {
+    if (!SIGNING_TOKEN_PATTERN.test(token)) return null;
+    const result = await this.db.execute<{ id: string; school_id: string }>(
+      sql`select id, school_id from find_signing_link(${sha256(token)})`,
+    );
+    const row = result.rows[0];
+    return row ? { id: row.id, schoolId: row.school_id } : null;
+  }
+
+  /**
+   * Link laden und prüfen (unter RLS der Schule). Abgelaufen, benutzt,
+   * zurückgezogen oder der Vertrag ist nicht mehr offen: NOT_FOUND.
+   */
+  async usableLink(tx: Transaction, linkId: string) {
+    const [link] = await tx
+      .select()
+      .from(signingLinks)
+      .where(eq(signingLinks.id, linkId));
+    if (
+      !link ||
+      link.usedAt ||
+      link.revokedAt ||
+      link.expiresAt.getTime() <= Date.now()
+    )
+      throw new ApiException('NOT_FOUND');
+    const [agreement] = await tx
+      .select()
+      .from(loanAgreements)
+      .where(eq(loanAgreements.id, link.agreementId));
+    if (!agreement || agreement.status !== 'pending_signatures')
+      throw new ApiException('NOT_FOUND');
+    return { link, agreement };
+  }
+
+  async linkView(
+    tx: Transaction,
+    linkId: string,
+    loan: LoanRow,
+  ): Promise<LinkSigningView> {
+    const { link, agreement } = await this.usableLink(tx, linkId);
+    const [template] = await tx
+      .select({ title: agreementTemplates.title })
+      .from(agreementTemplates)
+      .where(eq(agreementTemplates.id, agreement.templateId));
+    const [school] = await tx
+      .select({ name: schools.name })
+      .from(schools)
+      .where(eq(schools.id, loan.schoolId));
+    return {
+      school: school?.name ?? '',
+      title: template?.title ?? '',
+      text: agreement.renderedText,
+      contentSha256: agreement.contentSha256,
+      borrowerName: await this.borrowerName(tx, loan),
+      recipientName: link.recipientName,
+      expiresAt: link.expiresAt.toISOString(),
+    };
+  }
+
+  /**
+   * Unterschrift über den Link. Die Ausleihe muss gesperrt sein (FOR UPDATE).
+   * Liefert true, wenn danach alle nötigen Unterschriften da sind.
+   */
+  async signWithLink(
+    tx: Transaction,
+    linkId: string,
+    loan: LoanRow,
+    input: LinkSignInput,
+  ): Promise<boolean> {
+    const { link, agreement } = await this.usableLink(tx, linkId);
+    if (loan.status !== 'awaiting_signature' || link.loanId !== loan.id)
+      throw new ApiException('NOT_FOUND');
+    if (agreement.contentSha256 !== input.contentSha256)
+      throw new ApiException('STALE');
+    const roles = await this.requiredRoles(tx, loan);
+    const signed = await this.signedRows(tx, agreement.id);
+    const missing = roles.filter((r) => !signed.some((s) => s.role === r));
+    if (!missing.includes('guardian')) throw new ApiException('CONFLICT');
+
+    const image = decodeSignature(input.image);
+    const [row] = await tx
+      .insert(signatures)
+      .values({
+        schoolId: loan.schoolId,
+        agreementId: agreement.id,
+        signerMembershipId: null,
+        signerName: input.signerName,
+        signerRole: 'guardian',
+        method: 'drawn',
+        contentSha256: agreement.contentSha256,
+      })
+      .returning({ id: signatures.id });
+    if (!row) throw new ApiException('INTERNAL');
+    const key = StorageService.key(
+      loan.schoolId,
+      'signatures',
+      agreement.id,
+      `${row.id}.png`,
+    );
+    await this.storage.put(key, image, 'image/png');
+    await tx
+      .update(signatures)
+      .set({ imageKey: key })
+      .where(eq(signatures.id, row.id));
+    await tx
+      .update(signingLinks)
+      .set({ usedAt: new Date(), signatureId: row.id })
+      .where(eq(signingLinks.id, link.id));
+    await this.audit.recordSystem(tx, loan.schoolId, {
+      action: 'agreement.sign',
+      entityType: 'loan',
+      entityId: loan.id,
+      after: { role: 'guardian', linkId: link.id },
+    });
+    const complete = missing.every((r) => r === 'guardian');
+    if (complete) await this.complete(tx, loan, agreement);
+    return complete;
+  }
+
+  private async borrowerName(tx: Transaction, loan: LoanRow): Promise<string> {
+    const [b] = await tx
+      .select({ name: users.name })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(eq(memberships.id, loan.borrowerMembershipId));
+    return b?.name ?? '';
+  }
+
+  /** Alle Unterschriften da: fertiges PDF ablegen; danach ändert sich der Vertrag nicht mehr. */
+  private async complete(
+    tx: Transaction,
+    loan: LoanRow,
+    agreement: typeof loanAgreements.$inferSelect,
+  ): Promise<void> {
+    const pdf = await this.renderPdf(tx, loan, agreement, false);
+    const pdfKey = StorageService.key(
+      loan.schoolId,
+      'agreements',
+      agreement.id,
+      'agreement.pdf',
+    );
+    await this.storage.put(pdfKey, pdf, 'application/pdf');
+    await tx
+      .update(loanAgreements)
+      .set({ status: 'completed', completedAt: new Date(), pdfKey })
+      .where(eq(loanAgreements.id, agreement.id));
+    // Offene Links werden damit hinfällig.
+    await tx
+      .update(signingLinks)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(signingLinks.agreementId, agreement.id),
+          isNull(signingLinks.usedAt),
+          isNull(signingLinks.revokedAt),
+        ),
+      );
   }
 
   /** In welcher Rolle kann die angemeldete Person selbst unterschreiben? */
@@ -521,21 +844,7 @@ export class AgreementsService {
     );
 
     const complete = missing.every((r) => r === signer.role);
-    if (complete) {
-      // Fertigen Vertrag als PDF ablegen; er ändert sich danach nicht mehr.
-      const pdf = await this.renderPdf(tx, loan, agreement, false);
-      const pdfKey = StorageService.key(
-        loan.schoolId,
-        'agreements',
-        agreement.id,
-        'agreement.pdf',
-      );
-      await this.storage.put(pdfKey, pdf, 'application/pdf');
-      await tx
-        .update(loanAgreements)
-        .set({ status: 'completed', completedAt: new Date(), pdfKey })
-        .where(eq(loanAgreements.id, agreement.id));
-    }
+    if (complete) await this.complete(tx, loan, agreement);
     return complete;
   }
 
@@ -585,6 +894,16 @@ export class AgreementsService {
       .update(loanAgreements)
       .set({ status: 'completed', completedAt: new Date(), pdfKey: key })
       .where(eq(loanAgreements.id, agreement.id));
+    await tx
+      .update(signingLinks)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(signingLinks.agreementId, agreement.id),
+          isNull(signingLinks.usedAt),
+          isNull(signingLinks.revokedAt),
+        ),
+      );
     await this.audit.record(
       tx,
       ctx,
@@ -639,22 +958,9 @@ export class AgreementsService {
       .select({ name: schools.name })
       .from(schools)
       .where(eq(schools.id, loan.schoolId));
-    const rows = await tx
-      .select({
-        role: signatures.signerRole,
-        name: users.name,
-        signedAt: signatures.signedAt,
-        imageKey: signatures.imageKey,
-      })
-      .from(signatures)
-      .innerJoin(memberships, eq(memberships.id, signatures.signerMembershipId))
-      .innerJoin(users, eq(users.id, memberships.userId))
-      .where(
-        and(
-          eq(signatures.agreementId, agreement.id),
-          eq(signatures.method, 'drawn'),
-        ),
-      );
+    const rows = (await this.signedRows(tx, agreement.id)).filter(
+      (r) => r.method === 'drawn',
+    );
     const signers: PdfSigner[] = [];
     for (const role of await this.requiredRoles(tx, loan)) {
       const row = rows.find((r) => r.role === role);
@@ -675,6 +981,18 @@ export class AgreementsService {
       draft,
     });
   }
+}
+
+function toLinkInfo(row: typeof signingLinks.$inferSelect): SigningLinkInfo {
+  return {
+    id: row.id,
+    name: row.recipientName,
+    email: row.recipientEmail,
+    createdAt: row.createdAt.toISOString(),
+    expiresAt: row.expiresAt.toISOString(),
+    usedAt: row.usedAt?.toISOString() ?? null,
+    revokedAt: row.revokedAt?.toISOString() ?? null,
+  };
 }
 
 function toInfo(row: TemplateRow): AgreementTemplateInfo {

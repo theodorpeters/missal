@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -32,9 +33,15 @@ import {
   SCAN_MAX_BYTES,
   signAgreementSchema,
   type SignAgreementInput,
+  createSigningLinkSchema,
+  linkSignSchema,
+  type CreatedSigningLink,
+  type CreateSigningLinkInput,
+  type LinkSignInput,
+  type LinkSigningView,
 } from '@missal/domain';
 import type { z } from 'zod';
-import { Ctx, RequirePermission } from '../../core/context/decorators';
+import { Ctx, Public, RequirePermission } from '../../core/context/decorators';
 import type { SchoolContext } from '../../core/context/request-context';
 import { ApiException } from '../../core/errors/api-exception';
 import { ZodPipe } from '../../core/validation/zod.pipe';
@@ -226,6 +233,29 @@ export class LoansController {
     return this.loans.uploadAgreementScan(ctx, id, file.buffer, req.id);
   }
 
+  /** Link zum Unterschreiben für Eltern ohne Konto (Geräteausgabe). */
+  @Post(':id/agreement/links')
+  @RequirePermission('loan.handover')
+  createSigningLink(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodPipe(createSigningLinkSchema)) body: CreateSigningLinkInput,
+    @Req() req: Req,
+  ): Promise<CreatedSigningLink> {
+    return this.loans.createSigningLink(ctx, id, body, req.id);
+  }
+
+  @Delete(':id/agreement/links/:linkId')
+  @RequirePermission('loan.handover')
+  revokeSigningLink(
+    @Ctx() ctx: SchoolContext,
+    @Param('id', uuid) id: string,
+    @Param('linkId', uuid) linkId: string,
+    @Req() req: Req,
+  ): Promise<LoanDetail> {
+    return this.loans.revokeSigningLink(ctx, id, linkId, req.id);
+  }
+
   @Post(':id/extend')
   @HttpCode(200)
   @RequirePermission('loan.extend')
@@ -237,5 +267,30 @@ export class LoansController {
     @Req() req: Req,
   ): Promise<LoanDetail> {
     return this.loans.extend(ctx, id, body.version, body.dueOn, req.id);
+  }
+}
+
+/**
+ * Unterschreiben ohne Konto über einen Link. Das Token (256 Bit) ist der Schlüssel;
+ * gespeichert ist nur sein Hash. Ungültig, abgelaufen oder benutzt: 404.
+ */
+@Controller('sign')
+export class LinkSigningController {
+  constructor(private readonly loans: LoansService) {}
+
+  @Get(':token')
+  @Public()
+  view(@Param('token') token: string): Promise<LinkSigningView> {
+    return this.loans.linkView(token);
+  }
+
+  @Post(':token')
+  @Public()
+  @HttpCode(204)
+  sign(
+    @Param('token') token: string,
+    @Body(new ZodPipe(linkSignSchema)) body: LinkSignInput,
+  ): Promise<void> {
+    return this.loans.signWithLink(token, body);
   }
 }

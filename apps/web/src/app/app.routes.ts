@@ -59,6 +59,12 @@ export const appRoutes: Route[] = [
       ),
   },
   {
+    // Leihvertrag ohne Konto unterschreiben (Link für Eltern).
+    path: 'sign/:token',
+    loadComponent: () =>
+      import('./features/sign/sign-link.page').then((m) => m.SignLinkPage),
+  },
+  {
     // Ziel der QR-Codes auf den Geräten; ohne Anmeldung erreichbar.
     path: 'q/:token',
     loadComponent: () =>

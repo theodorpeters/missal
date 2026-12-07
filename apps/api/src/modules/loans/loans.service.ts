@@ -10,6 +10,7 @@ import {
   handoverProtocols,
   loanItems,
   loans,
+  signingLinks,
   memberships,
   users,
   type Transaction,
@@ -37,6 +38,10 @@ import {
   type LoanStatusGroup,
   type Permission,
   type SignAgreementInput,
+  type CreateSigningLinkInput,
+  type CreatedSigningLink,
+  type LinkSignInput,
+  type LinkSigningView,
 } from '@missal/domain';
 import {
   and,
@@ -480,9 +485,96 @@ export class LoansService {
         input,
         requestId,
       );
-      if (complete) await this.signaturesComplete(tx, ctx, loan);
+      if (complete) await this.signaturesComplete(tx, ctx.school.id, loan);
       return this.loadDetail(tx, ctx, id);
     });
+  }
+
+  /** Link zum Unterschreiben für Eltern ohne Konto erstellen (Geräteausgabe). */
+  createSigningLink(
+    ctx: SchoolContext,
+    id: string,
+    input: CreateSigningLinkInput,
+    requestId?: string,
+  ): Promise<CreatedSigningLink> {
+    if (!can(ctx.permissions, 'loan.handover', 'school'))
+      throw new ApiException('FORBIDDEN');
+    return this.tenantDb.run(ctx, async (tx) => {
+      const loan = await this.lockVisible(tx, ctx, id);
+      return this.agreements.createLink(tx, ctx, loan, input, requestId);
+    });
+  }
+
+  revokeSigningLink(
+    ctx: SchoolContext,
+    id: string,
+    linkId: string,
+    requestId?: string,
+  ): Promise<LoanDetail> {
+    if (!can(ctx.permissions, 'loan.handover', 'school'))
+      throw new ApiException('FORBIDDEN');
+    return this.tenantDb.run(ctx, async (tx) => {
+      const loan = await this.lockVisible(tx, ctx, id);
+      await this.agreements.revokeLink(tx, ctx, loan, linkId, requestId);
+      return this.loadDetail(tx, ctx, id);
+    });
+  }
+
+  /** Seite zum Unterschreiben ohne Anmeldung: was der Link zeigt. */
+  async linkView(token: string): Promise<LinkSigningView> {
+    const found = await this.agreements.findLink(token);
+    if (!found) throw new ApiException('NOT_FOUND');
+    return this.tenantDb.runSystem(found.schoolId, async (tx) => {
+      const loan = await this.loanOfLink(tx, found.id);
+      return this.agreements.linkView(tx, found.id, loan);
+    });
+  }
+
+  /** Unterschrift über den Link; sind danach alle da, wird die Ausleihe abholbereit. */
+  async signWithLink(token: string, input: LinkSignInput): Promise<void> {
+    const found = await this.agreements.findLink(token);
+    if (!found) throw new ApiException('NOT_FOUND');
+    await this.tenantDb.runSystem(found.schoolId, async (tx) => {
+      const loan = await this.loanOfLink(tx, found.id, true);
+      const complete = await this.agreements.signWithLink(
+        tx,
+        found.id,
+        loan,
+        input,
+      );
+      if (complete) await this.signaturesComplete(tx, found.schoolId, loan);
+    });
+  }
+
+  private async loanOfLink(
+    tx: Transaction,
+    linkId: string,
+    lock = false,
+  ): Promise<LoanRow> {
+    const [link] = await tx
+      .select({ loanId: signingLinks.loanId })
+      .from(signingLinks)
+      .where(eq(signingLinks.id, linkId));
+    if (!link) throw new ApiException('NOT_FOUND');
+    const query = tx.select().from(loans).where(eq(loans.id, link.loanId));
+    const [loan] = lock ? await query.for('update') : await query;
+    if (!loan) throw new ApiException('NOT_FOUND');
+    return loan;
+  }
+
+  private async lockVisible(
+    tx: Transaction,
+    ctx: SchoolContext,
+    id: string,
+  ): Promise<LoanRow> {
+    const [loan] = await tx
+      .select()
+      .from(loans)
+      .where(eq(loans.id, id))
+      .for('update');
+    if (!loan || !(await this.mayAct(tx, ctx, 'loan.view', loan)))
+      throw new ApiException('NOT_FOUND');
+    return loan;
   }
 
   /** Papiervertrag als Scan hochladen; danach ist die Ausleihe abholbereit. */
@@ -503,7 +595,7 @@ export class LoansService {
       if (loan.status !== 'awaiting_signature')
         throw new ApiException('CONFLICT');
       await this.agreements.uploadScan(tx, ctx, loan, bytes, requestId);
-      await this.signaturesComplete(tx, ctx, loan);
+      await this.signaturesComplete(tx, ctx.school.id, loan);
       return this.loadDetail(tx, ctx, id);
     });
   }
@@ -522,7 +614,7 @@ export class LoansService {
 
   private async signaturesComplete(
     tx: Transaction,
-    ctx: SchoolContext,
+    schoolId: string,
     loan: LoanRow,
   ): Promise<void> {
     const next = transition(
@@ -535,7 +627,7 @@ export class LoansService {
       .update(loans)
       .set({ status: next, version: loan.version + 1 })
       .where(eq(loans.id, loan.id));
-    await this.audit.recordSystem(tx, ctx.school.id, {
+    await this.audit.recordSystem(tx, schoolId, {
       action: 'loan.signatures_complete',
       entityType: 'loan',
       entityId: loan.id,

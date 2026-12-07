@@ -346,6 +346,39 @@ export interface LoanAgreementSigner {
   name: string | null;
   signedAt: string | null;
   method: 'drawn' | 'paper_scan' | null;
+  /** Über einen Link ohne Konto unterschrieben. */
+  viaLink: boolean;
+}
+
+export interface SigningLinkInfo {
+  id: string;
+  name: string;
+  email: string | null;
+  createdAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface CreatedSigningLink {
+  link: SigningLinkInfo;
+  /** Nur jetzt sichtbar; gespeichert wird nur der Hash. */
+  url: string;
+  /** Ob der Link per E-Mail verschickt wurde. */
+  mailed: boolean;
+}
+
+/** Was die Seite zum Unterschreiben ohne Anmeldung zeigt. */
+export interface LinkSigningView {
+  school: string;
+  title: string;
+  text: string;
+  contentSha256: string;
+  /** Für wen der Vertrag ist (das Kind). */
+  borrowerName: string;
+  /** Für wen der Link erstellt wurde. */
+  recipientName: string;
+  expiresAt: string;
 }
 
 export interface LoanAgreementInfo {
@@ -368,6 +401,10 @@ export interface LoanAgreementInfo {
     name: string;
     role: 'borrower' | 'guardian';
   }[];
+  /** Geräteausgabe: Link für Eltern ohne Konto erstellen (fehlt die Unterschrift der Eltern). */
+  canCreateLink: boolean;
+  /** Erstellte Links (nur für die Geräteausgabe). */
+  links: SigningLinkInfo[];
 }
 
 export interface AgreementTemplateInfo {
