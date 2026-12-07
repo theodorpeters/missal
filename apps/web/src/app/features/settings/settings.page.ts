@@ -5,7 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -16,6 +16,11 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   DEFAULT_REMINDER_SETTINGS,
+  RETENTION_DEFAULTS,
+  RETENTION_MAXIMUM_MONTHS,
+  RETENTION_MINIMUMS,
+  retentionSettings,
+  type RetentionKey,
   type SchoolSettings,
   type SchoolSettingsResponse,
   type TeacherScope,
@@ -38,7 +43,7 @@ function parseDays(value: string): number[] | null {
     : null;
 }
 
-/** Einstellungen der Schule: Ausleihe, Lehrkräfte, Erinnerungen, Termine, Datenschutz. */
+/** Einstellungen der Schule: Ausleihe, Lehrkräfte, Erinnerungen, Termine, Datenschutz, Löschfristen. */
 @Component({
   selector: 'missal-settings-page',
   imports: [
@@ -217,6 +222,46 @@ function parseDays(value: string): number[] | null {
           </mat-card-content>
         </mat-card>
 
+        <mat-card appearance="outlined" class="wide">
+          <mat-card-header>
+            <mat-card-title
+              ><h2>
+                {{ t('schoolSettings.retention.title') }}
+              </h2></mat-card-title
+            >
+          </mat-card-header>
+          <mat-card-content>
+            <p class="sub">{{ t('schoolSettings.retention.intro') }}</p>
+            <div class="retention" formGroupName="retention">
+              @for (k of retentionKeys; track k) {
+                <mat-form-field>
+                  <mat-label>{{
+                    t('schoolSettings.retention.' + k)
+                  }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    [min]="minimums[k]"
+                    [max]="maxMonths"
+                    [formControlName]="k"
+                  />
+                  <mat-hint>{{
+                    t('schoolSettings.retention.minimum', {
+                      months: minimums[k],
+                    })
+                  }}</mat-hint>
+                  @if (form.controls.retention.controls[k].errors) {
+                    <mat-error>{{
+                      t('retention.validation.min', { months: minimums[k] })
+                    }}</mat-error>
+                  }
+                </mat-form-field>
+              }
+            </div>
+            <p class="sub">{{ t('schoolSettings.retention.fixed') }}</p>
+          </mat-card-content>
+        </mat-card>
+
         <div class="wide">
           <button mat-flat-button type="submit" [disabled]="busy()">
             {{ t('schoolSettings.save') }}
@@ -261,6 +306,11 @@ function parseDays(value: string): number[] | null {
     .radios {
       display: grid;
     }
+    .retention {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+      gap: 8px 16px;
+    }
     .message {
       color: var(--mat-sys-primary);
     }
@@ -274,12 +324,17 @@ export class SettingsPage {
   private readonly transloco = inject(TranslocoService);
   private readonly fb = inject(FormBuilder);
   protected readonly approvers = APPROVERS;
+  protected readonly retentionKeys = Object.keys(
+    RETENTION_DEFAULTS,
+  ) as RetentionKey[];
+  protected readonly minimums = RETENTION_MINIMUMS;
+  protected readonly maxMonths = RETENTION_MAXIMUM_MONTHS;
   protected readonly name = signal('');
   protected readonly approverRoles = signal<Approver[]>(['school_admin']);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
-  /** Alles, was die Seite nicht bearbeitet (z. B. Löschfristen), bleibt erhalten. */
+  /** Alles, was die Seite nicht bearbeitet, bleibt erhalten. */
   private current: SchoolSettings = {};
 
   protected readonly form = this.fb.nonNullable.group({
@@ -296,6 +351,21 @@ export class SettingsPage {
     contactEmail: '',
     privacyPolicyUrl: '',
     imprintUrl: '',
+    retention: this.fb.nonNullable.group(
+      Object.fromEntries(
+        (Object.keys(RETENTION_DEFAULTS) as RetentionKey[]).map((k) => [
+          k,
+          [
+            RETENTION_DEFAULTS[k] as number,
+            [
+              Validators.required,
+              Validators.min(RETENTION_MINIMUMS[k]),
+              Validators.max(RETENTION_MAXIMUM_MONTHS),
+            ],
+          ],
+        ]),
+      ) as Record<RetentionKey, [number, ReturnType<typeof Validators.min>[]]>,
+    ),
   });
 
   constructor() {
@@ -329,6 +399,7 @@ export class SettingsPage {
         contactEmail: s.privacy?.contactEmail ?? '',
         privacyPolicyUrl: s.privacy?.privacyPolicyUrl ?? '',
         imprintUrl: s.privacy?.imprintUrl ?? '',
+        retention: retentionSettings(s),
       });
     } catch (e) {
       this.error.set(toUiError(e).messageKey);
@@ -346,7 +417,7 @@ export class SettingsPage {
     this.form.markAllAsTouched();
     const v = this.form.getRawValue();
     const days = parseDays(v.daysBeforeDue);
-    if (!days) return;
+    if (!days || this.form.controls.retention.invalid) return;
     const privacy = Object.fromEntries(
       Object.entries({
         contactName: v.contactName.trim(),
@@ -372,6 +443,12 @@ export class SettingsPage {
       },
       appointments: { selfServiceCutoffHours: Number(v.cutoff) },
       privacy,
+      retention: {
+        ...this.current.retention,
+        ...(Object.fromEntries(
+          Object.entries(v.retention).map(([k, n]) => [k, Number(n)]),
+        ) as Record<RetentionKey, number>),
+      },
     };
     this.busy.set(true);
     this.error.set(null);

@@ -179,6 +179,12 @@ export const en: Translations = {
     classColumn: 'Class',
     members: 'Members',
     empty: 'No people yet.',
+    actions: 'Actions',
+    leave: 'Remove',
+    leaveLabel: '{{name}} has left the school',
+    leaveConfirm: 'Yes, has left the school',
+    leaveCancel: 'Cancel',
+    left: 'Removed. After the retention period the account is anonymized.',
   },
   devices: {
     title: 'Devices',
@@ -730,7 +736,26 @@ export const en: Translations = {
       privacyPolicyUrl: 'Link to the privacy policy',
       imprintUrl: 'Link to the imprint',
     },
+    retention: {
+      title: 'Retention periods',
+      intro:
+        'Every morning Missal deletes what is older than the period. The defaults follow the GDPR and the Hessian school data protection ordinance; agree changes with your data protection officer.',
+      loansMonths: 'Loans with agreement: months after closing',
+      ticketsMonths: 'Problem reports: months after resolving',
+      appointmentsMonths: 'Appointments: months afterwards',
+      auditLogMonths: 'History (audit log): months',
+      inactiveAccountsMonths: 'Accounts: months after leaving',
+      minimum: 'At least {{months}}',
+      fixed:
+        'Fixed: notifications after 90 days, finished invitations after 30 days. People who left are anonymized once no loan, report or signature of theirs is kept any more.',
+    },
     invalidDays: 'Please enter numbers from 0 to 60, separated by commas.',
+  },
+  retention: {
+    validation: {
+      min: 'This period is too short. At least {{months}} months.',
+      max: 'At most 120 months.',
+    },
   },
   loans: {
     agreement: {
@@ -951,6 +976,7 @@ export const en: Translations = {
     SLOT_FULL: 'This slot is fully booked by now. Please choose another one.',
     TOO_LATE:
       'It is too late for that. Please contact the device desk directly.',
+    OPEN_LOANS: 'This person still has open loans. Close or cancel them first.',
     DEVICE_UNAVAILABLE: 'At least one device is not available right now.',
     INTERNAL: 'Something went wrong. Please try again in a moment.',
     NETWORK: 'No connection to the server.',

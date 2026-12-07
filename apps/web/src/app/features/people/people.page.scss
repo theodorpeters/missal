@@ -69,3 +69,22 @@ h3 {
     display: none;
   }
 }
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
