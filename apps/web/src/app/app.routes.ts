@@ -153,6 +153,20 @@ export const appRoutes: Route[] = [
                   ),
               },
               {
+                path: 'sets',
+                loadComponent: () =>
+                  import('./features/devices/device-sets.page').then(
+                    (m) => m.DeviceSetsPage,
+                  ),
+              },
+              {
+                path: 'sets/:id',
+                loadComponent: () =>
+                  import('./features/devices/device-set.page').then(
+                    (m) => m.DeviceSetPage,
+                  ),
+              },
+              {
                 path: ':id/edit',
                 canActivate: [permissionGuard('device.manage', 'school')],
                 loadComponent: deviceForm,
