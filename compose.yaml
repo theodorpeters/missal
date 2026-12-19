@@ -1,5 +1,5 @@
 # Lokale Dienste für die Entwicklung: Postgres, Mailpit (E-Mails ansehen) und
-# Garage (S3-Objektspeicher, ab Phase 1 für Fotos und Verträge).
+# Garage (S3-Objektspeicher für Fotos, Verträge und Scans).
 #
 #   pnpm env:init        # legt .env mit zufälligen Secrets an (einmalig)
 #   docker compose up -d

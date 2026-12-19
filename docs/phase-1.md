@@ -21,3 +21,7 @@ Ziel: Missal deckt den Alltag der Geräteausgabe ab, sodass der Pilot an der Zie
 - **Lehrkräfte (entschieden):** Sie sehen Personen, Geräte, Ausleihen und Meldungen der ganzen Schule; ihre Startseite zeigt weiter die Geräte ihrer Klassen. Eine Schule kann sie auf ihre Klassen beschränken.
 - **Gerätesätze (entschieden):** Die Geräteausgabe legt Sätze an und ändert sie.
 - **Löschfristen (umgesetzt, Bestätigung durch die Datenschutzbeauftragte offen):** täglicher Lauf mit Standardwerten nach DSGVO, SchDSV und § 606 BGB, siehe [loeschfristen.md](loeschfristen.md).
+
+## Was aus dem Projektkontext noch fehlt
+
+Die neun Schritte oben sind fertig. Der Projektkontext ([projektkontext.md](projektkontext.md), Abschnitt 8) zählt zu Phase 1 aber auch In-App-Benachrichtigungen und das Audit-Log, und die Module 5.1 bis 5.9 nennen weitere MVP-Punkte (.ics bei Terminen, Ersatzgerät, Schuljahresende, Betroffenenrechte u. a.). Die Liste steht in [abgleich-projektkontext.md](abgleich-projektkontext.md). Außerdem gilt Phase 1 erst als abgeschlossen, wenn jemand außerhalb des Teams die Abläufe ausprobiert hat.

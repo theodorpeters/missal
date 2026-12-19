@@ -1,12 +1,12 @@
 # Missal – Kontext für KI-Assistenten
 
-Lies diese Datei vollständig, bevor du Code schreibst. Danach [ARCHITECTURE.md](ARCHITECTURE.md) und bei Bedarf die ADRs in [docs/adr](docs/adr).
+Lies diese Datei vollständig, bevor du Code schreibst. Danach [ARCHITECTURE.md](ARCHITECTURE.md), [docs/abgleich-projektkontext.md](docs/abgleich-projektkontext.md) (was fehlt, was bewusst anders ist) und bei Bedarf die ADRs in [docs/adr](docs/adr). Der vollständige Original-Prompt des Teams steht in [docs/projektkontext.md](docs/projektkontext.md).
 
 ## Worum es geht
 
 Missal verwaltet Leihgeräte an Schulen: Inventar, Ausleihe mit Vertrag (bei Minderjährigen mit Unterschrift der Eltern), Termine an der Geräteausgabe und Problemmeldungen (Tickets). Pilot ist die Ziehenschule in Frankfurt am Main. Entwickelt wird es von vier Stipendiaten des Digitechnikums (Sebastian, Davyd, Rasmus, Theo). Mehrere Schulen nutzen dieselbe Installation.
 
-**Stand:** Phase 0 (Fundament: Anmeldung, Einladungen, Konten ohne E-Mail, 2FA, Rollen, Startseiten) und Phase 1 sind fertig. Phase 1 umfasst Inventar (`modules/inventory`, `features/devices`), Gerätesätze (`device-sets.*`), Ausleihe (`modules/loans`, `features/loans`) mit Leihvertrag und Unterschrift am Bildschirm (`agreements.service.ts`, `loan-agreement.component.ts`), Erinnerungen bei Verzug (`loan-reminders.service.ts`, `core/notifications`), Problemmeldungen (`modules/tickets`, `features/tickets`), Termine (`modules/appointments`, `features/appointments`) sowie Klassen, Klassenlisten per CSV, Eltern und Einstellungen (`modules/school/classes.*`, `class-import.service.ts`, `features/classes`, `features/settings`). Die fachlichen Regeln liegen jeweils in `libs/shared/domain/src/lib/<thema>.ts`. Plan und Stand: [docs/phase-1.md](docs/phase-1.md).
+**Stand (19.12.2026):** Phase 0 (Fundament: Anmeldung, Einladungen, Konten ohne E-Mail, 2FA, Rollen, Startseiten) ist fertig, die neun Schritte von Phase 1 sind umgesetzt. Phase 1 umfasst Inventar (`modules/inventory`, `features/devices`), Gerätesätze (`device-sets.*`), Ausleihe (`modules/loans`, `features/loans`) mit Leihvertrag und Unterschrift am Bildschirm (`agreements.service.ts`, `loan-agreement.component.ts`), Erinnerungen bei Verzug (`loan-reminders.service.ts`, `core/notifications`), Problemmeldungen (`modules/tickets`, `features/tickets`), Termine (`modules/appointments`, `features/appointments`) sowie Klassen, Klassenlisten per CSV, Eltern und Einstellungen (`modules/school/classes.*`, `class-import.service.ts`, `features/classes`, `features/settings`). Die fachlichen Regeln liegen jeweils in `libs/shared/domain/src/lib/<thema>.ts`. Plan und Stand: [docs/phase-1.md](docs/phase-1.md). Gegenüber der Phase-1-Definition im Projektkontext fehlen noch u. a. In-App-Benachrichtigungen, die Audit-Log-Ansicht, Export und Berichtigung von Personendaten, .ics bei Terminen und Ersatzgeräte bei Tickets; die vollständige Liste steht im Abgleich. Laut Roadmap gilt eine Phase erst als fertig, wenn jemand außerhalb des Teams sie ausprobiert hat.
 
 ## Rollen
 
@@ -21,12 +21,13 @@ Missal verwaltet Leihgeräte an Schulen: Inventar, Ausleihe mit Vertrag (bei Min
 
 Eine Person kann an mehreren Schulen Mitglied sein und mehrere Rollen haben. Die vollständige Matrix steht in `libs/shared/domain/src/lib/permissions.ts`; `permissions.spec.ts` testet jede Zeile.
 
-## Stack (siehe ADR 0001–0005)
+## Stack (siehe ADR 0001–0005 und 0007)
 
 - Nx-Monorepo mit pnpm. `apps/web` Angular 22 + Angular Material 3 + Transloco. `apps/api` NestJS 12 + Better Auth. `libs/db` PostgreSQL 16 + Drizzle mit Row-Level Security. `libs/shared/domain` und `libs/shared/i18n` für beide Seiten.
 - Tests: Vitest, Playwright mit axe.
 - Lokale Dienste über `compose.yaml`: Postgres, Mailpit, Garage (S3).
 - Web und API unter derselben Adresse, API unter `/api`.
+- Wiederkehrende Aufgaben (Überfällig, Erinnerungen, Löschfristen) laufen als täglicher Lauf in der API, ohne Redis (ADR 0007).
 
 **Nicht** verwenden: Next.js, React, Tailwind, shadcn/Spartan, Prisma, Supabase, MinIO. Frühere Fassungen des Projektkontexts nannten diese noch.
 
@@ -65,7 +66,13 @@ Führe Aufgaben über Nx aus (`pnpm nx run <projekt>:<target>`), nicht direkt ü
 - Integrationstest: `apps/api/src/app/api.integration.spec.ts`
 - E2E-Test: `apps/web-e2e/src/school-admin.spec.ts`
 
-## Offene Fragen an die Schule
+## Bekannte Stolperfallen
+
+- Mehrere Kopien des Repos auf einem Rechner teilen sich die Docker-Volumes (Compose-Projekt `missal`), haben aber je eine eigene `.env`. Ein anderes `BETTER_AUTH_SECRET` macht gespeicherte 2FA-Schlüssel ungültig. Nie eine bestehende `.env` neu erzeugen, ohne danach `pnpm db:reset` laufen zu lassen.
+- `pnpm e2e` setzt die Demo-Datenbank zurück. Ohne Garage: `STORAGE_DRIVER=memory`.
+- Die Doku ist Teil der Arbeit: Ändert sich ein Ablauf, ziehen `ARCHITECTURE.md`, `docs/phase-1.md` bzw. `docs/abgleich-projektkontext.md` und diese Datei mit.
+
+## Offene Fragen an die Schule und das Team
 
 Noch nicht entschieden, also nicht „einfach festlegen“, sondern nachfragen:
 
@@ -74,6 +81,7 @@ Noch nicht entschieden, also nicht „einfach festlegen“, sondern nachfragen:
 - Löschfristen: Standardwerte nach DSGVO, hessischer SchDSV und § 606 BGB, je Schule einstellbar ([docs/loeschfristen.md](docs/loeschfristen.md)). Die Datenschutzbeauftragte der Schule sollte sie bestätigen.
 - Entschieden: Lehrkräfte sehen die ganze Schule (`people.teacherScope`, Standard `school`). Stellt eine Schule `class` ein, gelten Klassenleitung und Unterrichtende als „eigene Klassen“.
 - Entschieden: Die Geräteausgabe verwaltet Gerätesätze (`device_set.manage`).
+- Team: 2FA per Authenticator-App (so gebaut) oder per E-Mail-Code (so im Projektkontext)? Kinder ohne E-Mail mit Benutzername (so gebaut) oder mit der Adresse der Eltern? Englisch behalten, obwohl Mehrsprachigkeit gestrichen war? Details im Abgleich.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->

@@ -11,7 +11,7 @@ flowchart LR
   API -- "missal_auth<br/>(Better Auth)" --> PG
   API -- "missal_platform<br/>(Schulen anlegen)" --> PG
   API -- SMTP --> Mail["Mailpit / Mailserver"]
-  API -. "ab Phase 1" .-> S3["Garage (S3)"]
+  API -- "Fotos, Verträge" --> S3["Garage (S3)"]
 ```
 
 - **Eine Adresse für alles.** Web-App und API laufen unter derselben Adresse; die API hört auf `/api`. Lokal leitet der Angular-Dev-Server `/api` an Port 3000 weiter (`apps/web/proxy.conf.json`), auf dem Server übernimmt das ein Reverse Proxy. Dadurch gibt es kein CORS, und das Sitzungs-Cookie ist `HttpOnly`, `SameSite=Lax` und auf dem Server `Secure`.
@@ -147,7 +147,7 @@ sequenceDiagram
 ## Erinnerungen und Benachrichtigungen
 
 - **Täglicher Lauf** (`LoanRemindersService`, gestartet von `LoanRemindersScheduler` ab `REMINDER_HOUR` Uhr): setzt aktive Ausleihen nach dem Rückgabedatum über den Automaten auf „überfällig“, erinnert die Ausleihenden (vor der Rückgabe und bei Verzug wiederholt), informiert nach einer Woche die Klassenleitung und schickt der Geräteausgabe eine Übersicht. Die Abstände stehen in den Schuleinstellungen (`reminders`), die Regeln in `decideReminders` (`libs/shared/domain`).
-- **Kein extra Dienst:** Der Lauf steckt in der API. Ein Postgres-Advisory-Lock pro Schule und das Datum des Laufs in jeder Nachricht sorgen dafür, dass Neustarts oder mehrere Instanzen nichts doppelt schicken. Verpasste Tage werden nachgeholt.
+- **Kein extra Dienst** ([ADR 0007](docs/adr/0007-hintergrundaufgaben-ohne-job-queue.md)): Der Lauf steckt in der API. Ein Postgres-Advisory-Lock pro Schule und das Datum des Laufs in jeder Nachricht sorgen dafür, dass Neustarts oder mehrere Instanzen nichts doppelt schicken. Verpasste Tage werden nachgeholt.
 - **Benachrichtigungen** (`NotificationsService`): erst `notifications` anlegen (in derselben Transaktion), dann E-Mails aus `notification_deliveries` verschicken, bis zu fünf Versuche. Die Nachricht enthält nur IDs, Daten und Inventarnummern; Namen und Texte entstehen erst beim Versand. Konten ohne E-Mail und abbestellte Arten werden übersprungen.
 - **Hintergrundaufgaben ohne Person** nutzen `TenantDb.runSystem(schoolId, …)` und schreiben ins Audit-Log mit `actorKind = system`. In Tests ist `JOBS_ENABLED=false`; dort ruft der Test den Lauf mit einem Datum auf.
 

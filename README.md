@@ -4,9 +4,9 @@ Schulgeräte einfach verwalten: Inventar, Ausleihe mit Vertrag, Termine an der G
 
 Das Problem: Schulen verwalten Leihgeräte heute oft mit Excel-Listen, Papierformularen und E-Mails. Niemand weiß sicher, wo welches Gerät ist, welches defekt ist und wann es zurückkommt. Missal verwaltet Laptops, iPads, Tablets, Stifte, Ladegeräte, Gerätekoffer und Ladewagen an einem Ort.
 
-> **Stand: Phase 1, Teil 1 (Inventar).** Fundament aus Phase 0: Anmelden, Einladungen, Konten ohne E-Mail, Zwei-Faktor-Anmeldung, Schulwechsel, Rollen und Berechtigungen, Startseite pro Rolle. Neu: Inventar mit Geräten, Modellen, Standorten, Zubehör, Statuswechseln und Verlauf, CSV-Import und -Export, QR-Etiketten und Fundseite. Ausleihe, Termine und Tickets folgen; Datenbank, Rechte und Zustandsautomaten dafür sind schon angelegt.
+> **Stand 19.12.2026: Phase 1 ist umgesetzt** (Plan in [docs/phase-1.md](docs/phase-1.md)): Inventar mit QR-Etiketten und Fundseite, Ausleihe mit Vertrag und Unterschrift am Bildschirm (Eltern auch per Link), Gerätesätze, Erinnerungen, Problemmeldungen, Termine, Klassen mit CSV-Import, Einstellungen, Löschfristen und anonyme Statistik. Was aus dem Projektkontext noch fehlt und wo Missal bewusst anders gebaut ist: [docs/abgleich-projektkontext.md](docs/abgleich-projektkontext.md). Ein Test durch Leute außerhalb des Teams steht noch aus.
 
-Privates Repository, kein Open Source.
+Öffentlich lesbar, aber **kein Open Source**: alle Rechte vorbehalten (siehe [LICENSE](LICENSE)). Nur erfundene Daten, nie echte.
 
 ## In 10 Minuten startklar
 
@@ -70,10 +70,10 @@ libs/
   shared/i18n   Texte Deutsch/Englisch für Web, API und E-Mails
   db/           Drizzle-Schema, Migrationen mit Row-Level Security, Seed, Test-Datenbank
 infra/          Konfiguration für lokale Dienste (Garage)
-docs/adr/       Architekturentscheidungen
+docs/          Projektkontext (Original-Prompt), Abgleich, Phase-1-Plan, Löschfristen, ADRs
 ```
 
-Wie die Teile zusammenspielen, steht in [ARCHITECTURE.md](ARCHITECTURE.md). Wie wir zusammenarbeiten, steht in [CONTRIBUTING.md](CONTRIBUTING.md). KI-Assistenten lesen zuerst [AGENTS.md](AGENTS.md).
+Wie die Teile zusammenspielen, steht in [ARCHITECTURE.md](ARCHITECTURE.md). Wie wir zusammenarbeiten, steht in [CONTRIBUTING.md](CONTRIBUTING.md). KI-Assistenten lesen zuerst [AGENTS.md](AGENTS.md) (Claude Code über [CLAUDE.md](CLAUDE.md) automatisch).
 
 ## Probleme beim Setup
 
@@ -81,3 +81,4 @@ Wie die Teile zusammenspielen, steht in [ARCHITECTURE.md](ARCHITECTURE.md). Wie 
 - **`pnpm db:reset` meldet „password authentication failed“:** `.env` passt nicht zu `compose.yaml`. `pnpm env:init --force` und `docker compose down -v && docker compose up -d`.
 - **API startet nicht, „Invalid configuration“:** In `.env` fehlt ein Wert. Die Meldung nennt ihn.
 - **Login klappt, danach leere Seite:** Browser-Konsole öffnen; meist läuft die API nicht. `pnpm dev` zeigt beide Prozesse.
+- **2FA-Code wird nicht mehr angenommen:** Mehrere Kopien des Repos auf einem Rechner teilen sich die Docker-Volumes (Compose-Projekt `missal`), haben aber je eine eigene `.env`. Die 2FA-Schlüssel sind mit `BETTER_AUTH_SECRET` verschlüsselt, ein anderes Secret macht sie ungültig. Nur eine Kopie benutzen oder dieselbe `.env` verwenden; im Notfall `pnpm db:reset`.

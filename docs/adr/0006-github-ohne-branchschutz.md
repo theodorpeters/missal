@@ -24,3 +24,9 @@ Geschützte Branches gibt es für private Repositories nur mit einem bezahlten G
 
 - **Öffentliches Repo:** dann wäre Branchschutz kostenlos, aber Missal ist kein Open Source.
 - **Bezahlter Plan:** derzeit kein Budget.
+
+## Nachtrag 19.12.2026
+
+Das Repository ist inzwischen **öffentlich** (Entscheidung im Dezember 2026). Damit setzt GitHub Regelsätze (Rulesets) kostenlos durch, und der Grund für diese Entscheidung fällt weg. Vorbereitet ist ein Regelsatz für den Standard-Branch: kein Löschen, kein Force-Push, nur per Pull Request, Pflicht-Checks „Lint, Typen, Tests, Build“ und „Ende-zu-Ende (Playwright)“, keine Ausnahmen. Bis er aktiv ist, gilt die Team-Regel oben.
+
+Öffentlich heißt nicht Open Source: Der Code ist lesbar, aber alle Rechte bleiben beim Team (siehe `LICENSE`). Echte Personendaten und Secrets gehören erst recht nie ins Repo.

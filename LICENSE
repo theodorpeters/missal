@@ -1,0 +1,10 @@
+Copyright (c) 2026 Sebastian, Davyd, Rasmus und Theo (Team Missal, Digitechnikum)
+
+Alle Rechte vorbehalten.
+
+Missal ist kein Open Source. Der Quellcode ist öffentlich einsehbar, darf aber
+ohne schriftliche Erlaubnis des Teams nicht kopiert, verändert, weitergegeben
+oder betrieben werden. Missal wird Schulen als Dienst angeboten, den das Team
+gemeinsam mit der Stiftung Polytechnische Gesellschaft betreibt.
+
+Bibliotheken von Dritten (siehe package.json) stehen unter ihren eigenen Lizenzen.
