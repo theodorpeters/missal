@@ -10,7 +10,7 @@
 6. **Review** durch mindestens eine andere Person. Rot in der CI wird nicht gemergt.
 7. **Merge** per „Squash and merge“. Der Titel des PR wird zur Commit-Nachricht, also auch im Conventional-Commits-Format.
 
-**Team-Regel:** Niemand pusht direkt nach `main`. GitHub erzwingt das bei uns nicht (privates Repo ohne bezahlten Plan, siehe [ADR 0006](docs/adr/0006-github-ohne-branchschutz.md)), also achten wir selbst darauf. Ist es doch passiert: Revert-PR und kurz Bescheid geben.
+**Team-Regel:** Niemand pusht direkt nach `main`. Seit das Repo öffentlich ist, kann GitHub das per Regelsatz erzwingen; bis der Regelsatz aktiv ist, achten wir selbst darauf (siehe [ADR 0006](docs/adr/0006-github-ohne-branchschutz.md)). Ist es doch passiert: Revert-PR und kurz Bescheid geben.
 
 ## Reviews
 

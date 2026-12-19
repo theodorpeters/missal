@@ -1,7 +1,7 @@
 {
   "name": "@missal/source",
   "version": "0.0.0",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "scripts": {
     "env:init": "node tools/scripts/init-env.mjs",
     "dev": "nx run-many -t serve --projects=api,web --parallel=2",
